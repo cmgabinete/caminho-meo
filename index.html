@@ -92,6 +92,9 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .opcoes button{background:#14296e;text-align:left}
 .opcoes button.sel{background:var(--blue)}
 .hide{display:none!important}
+.radar{margin:12px 0 0;padding:14px 16px;border-radius:14px;background:#3b0a0a;border:2px solid #ef4444;color:#fff;font-size:15px;line-height:1.45}
+.radar b{color:#fca5a5;display:block;font-size:17px;margin-bottom:4px}
+body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #regra, body.modo-sup #msg, body.modo-sup #peca{display:none!important}
 /* festa de chegada */
 .festa{position:fixed;inset:0;z-index:50;background:rgba(3,7,26,.88);display:flex;align-items:center;justify-content:center;padding:16px}
 #confetes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -140,14 +143,12 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
       <li><b>Ganha jogadas.</b> Os pontos de vendas dão jogadas. Quem tem objetivos maiores precisa de mais pontos por jogada, para o jogo ser justo para todos.</li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor. Cada jogada também dá 1 a 3 pontos de bónus.</li>
-      <li><b>Responde.</b> Se caíres numa casa de pergunta, tens de responder antes de lançar outra vez. Acertar dá o prémio da casa, quando estiver definido.</li>
-      <li><b>Pontos decidem.</b> O ranking soma pontos de vendas e de bónus. No fim do jogo, os três primeiros recebem os prémios finais.</li>
+      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. Acertar dá uma recompensa; falhar, a partir da segunda vez, dá uma penalização.</li>
+      <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, o pódio é decidido pelos pontos.</li>
     </ol>
     <div class="legendas">
-      <span><i class="ex">12</i> Casa normal</span>
-      <span><i class="ex pergunta">?</i> Casa de pergunta</span>
-      <span><i class="ex chegada">FIM</i> Chegada</span>
       <span><i class="ex peca"></i> A tua peça</span>
+      <span><i class="ex peca" style="background:#22c55e"></i> Colegas (com as iniciais)</span>
     </div>
   </section>
 
@@ -172,6 +173,7 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
       <span class="mut" id="casaTxt"></span>
     </div>
     <div class="msg" id="msg" aria-live="polite"></div>
+    <div id="radarAviso" class="radar hide" role="status"></div>
   </section>
 
   <section id="sup" class="card full hide">
@@ -179,7 +181,7 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
     <p class="mut" id="supLimite"></p>
     <p class="mut" id="supPodio"></p>
     <table>
-      <thead><tr><th>Lojista</th><th>Prémios</th><th>Jogadas</th><th>Certas</th></tr></thead>
+      <thead><tr><th>Lojista</th><th>Radar</th><th>Casa</th><th>Pontos</th><th>Ponderador</th><th>Jogadas por fazer</th><th>Jogadas feitas</th><th>Certas</th><th>Prémios</th></tr></thead>
       <tbody id="tSup"></tbody>
     </table>
   </section>
@@ -274,7 +276,15 @@ async function entrar() {
       $('supLimite').textContent = r.limite == null ? 'Limite de prémios por pessoa: por definir.' : 'Limite de prémios por pessoa: ' + r.limite + ' €.';
       const po = r.podio || {};
       $('supPodio').textContent = 'Pódio (' + (po.criterio || '') + '): ' + ((po.podio || []).join(', ') || 'ainda ninguém');
-      $('tSup').innerHTML = (r.resumo || []).map((x) => `<tr><td>${esc(x.lojista)}</td><td class="eu">${Number(x.premios_eur).toFixed(2)} €</td><td>${x.jogadas}</td><td>${x.certas}</td></tr>`).join('');
+      const num = (v) => String(v).replace('.', ',');
+      $('tSup').innerHTML = (r.resumo || []).map((x) => `<tr><td>${esc(x.lojista)}</td><td>${x.radar ? '<b style="color:#fca5a5">Apanhado</b>' : '–'}</td><td class="eu">${x.casa}</td><td>${x.pontos}</td><td>${num(x.ponderador)}</td><td>${x.disponiveis}</td><td>${x.jogadas}</td><td>${x.certas}</td><td>${Number(x.premios_eur).toFixed(2)} €</td></tr>`).join('');
+      // o jogo: tabuleiro com a peça de cada lojista
+      document.body.classList.add('modo-sup');
+      $('jogo').classList.remove('hide');
+      casas = r.casas || 30;
+      desenharTabuleiro();
+      RANK = (r.resumo || []).map((x) => ({ nome: x.lojista, casa: x.casa }));
+      desenharPecas();
       return;
     }
     S = { nome, pin };
@@ -355,6 +365,11 @@ function atualizar(e) {
   $('btnPerg').classList.toggle('hide', !e.pendente);
   if (e.pendente && !$('perg').open) mostrarPergunta(e.pendente);
   $('btnPodio').classList.toggle('hide', !e.lugar);
+  // radar de velocidade
+  $('radarAviso').classList.toggle('hide', !e.radar);
+  if (e.radar) $('radarAviso').innerHTML = '<b>Excesso de velocidade!</b>O Gabinete está sempre atento e apanhou-te em excesso de velocidade. '
+    + 'Muitos parabéns pelas vendas, mas só vais conseguir avançar quando alguém chegar à casa ' + (e.radar_y || 22) + '. '
+    + 'Até lá podes continuar a lançar o dado e a responder às perguntas.';
   // a festa aparece uma vez por pessoa, quando chega ao FIM
   if (e.lugar && localStorage.getItem('festa:' + e.nome) !== '1') {
     if ($('perg').open) festaPendente = true; else mostrarFesta(e);
@@ -437,8 +452,23 @@ function mostrarPergunta(p) {
   $('pTexto').textContent = p.texto;
   $('pRegra').textContent = '';
   $('pMsg').textContent = '';
-  $('pOpc').innerHTML = p.opcoes.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('');
-  $('pOpc').querySelectorAll('button').forEach((b) => b.onclick = () => responder(+b.dataset.i));
+  if (p.tipo === 'nps_real') {
+    // pergunta do NPS: a pessoa escreve o valor e a app confirma com o NPS real
+    $('pRegra').textContent = 'Escreve o teu NPS deste mês. A app confirma o valor: com 70% ou mais avanças, abaixo recuas. Se a diferença for grande, recuas a dobrar.';
+    $('pOpc').innerHTML = '<label for="npsValor">O meu NPS (%)</label>'
+      + '<input id="npsValor" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="ex.: 72">'
+      + '<button id="npsEnviar">Confirmar o meu NPS</button>';
+    $('npsEnviar').onclick = () => {
+      const v = Math.round(Number($('npsValor').value));
+      if ($('npsValor').value === '' || isNaN(v) || v < 0 || v > 100) {
+        $('pMsg').textContent = 'Escreve um número de 0 a 100.'; $('pMsg').className = 'msg erro'; return;
+      }
+      responder(v);
+    };
+  } else {
+    $('pOpc').innerHTML = p.opcoes.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('');
+    $('pOpc').querySelectorAll('button').forEach((b) => b.onclick = () => responder(+b.dataset.i));
+  }
   $('pFecha').classList.remove('hide');
   if (!$('perg').open) $('perg').showModal();
 }
@@ -446,7 +476,7 @@ function mostrarPergunta(p) {
 async function responder(i) {
   if (aOcupado) return;
   aOcupado = true;
-  $('pOpc').querySelectorAll('button').forEach((b) => b.disabled = true);
+  $('pOpc').querySelectorAll('button, input').forEach((b) => b.disabled = true);
   try {
     const r = await rpc('tab_responder', { p_nome: S.nome, p_pin: S.pin, p_escolha: i });
     if (!r.ok) { $('pMsg').textContent = r.erro; $('pMsg').className = 'msg erro'; return; }
