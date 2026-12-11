@@ -141,7 +141,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #regra, body.modo-
     <h2>Como se joga</h2>
     <ol class="passos">
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
-      <li><b>Ganha jogadas.</b> Os pontos de vendas dão jogadas. Quem tem objetivos maiores precisa de mais pontos por jogada, para o jogo ser justo para todos.</li>
+      <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span></li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor. Cada jogada também dá 1 a 3 pontos de bónus.</li>
       <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. Acertar dá uma recompensa; falhar, a partir da segunda vez, dá uma penalização.</li>
       <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, o pódio é decidido pelos pontos.</li>
@@ -355,6 +355,9 @@ function atualizar(e) {
   $('sBonus').textContent = e.bonus;
   $('sTotal').textContent = e.total;
   const porJogada = Math.round(e.vendas_por_jogada * (Number(e.ponderador) || 1) * 10) / 10;
+  const vendas = Math.round(porJogada / 2 * 10) / 10;
+  $('regraJogadas').textContent = `Para ti, cada ${String(porJogada).replace('.', ',')} pontos de vendas dão 1 jogada `
+    + `(cerca de ${String(vendas).replace('.', ',')} vendas de TV ou Meo Energia). O valor está ajustado ao teu objetivo, para o jogo ser justo para todos.`;
   $('regra').textContent = `Estás na casa ${e.pos} de ${e.casas}. Precisas de ${String(porJogada).replace('.', ',')} pontos de vendas por jogada (ajustado ao teu objetivo). Cada jogada dá 1 a 3 pontos de bónus.`;
   $('casaTxt').textContent = e.pos >= e.casas ? 'Chegaste ao fim.' : `Estás na casa ${e.pos}.`;
   pecaEm(e.pos);
