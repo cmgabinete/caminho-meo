@@ -254,7 +254,9 @@ async function rpc(fn, args) {
 async function carregarLojistas() {
   try {
     const nomes = await rpc('tab_lojistas_lista', {});
-    $('nome').innerHTML = nomes.map((n) => `<option>${esc(n)}</option>`).join('');
+    // o Supervisor não está na lista de lojistas: entra pela última opção
+    $('nome').innerHTML = nomes.map((n) => `<option>${esc(n)}</option>`).join('')
+      + '<option disabled>──────────</option><option>Supervisor</option>';
   } catch (e) { $('errLogin').textContent = e.message; }
 }
 
