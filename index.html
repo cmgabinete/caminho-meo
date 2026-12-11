@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caminho MEO</title>
+<style>
+:root{--blue:#0066ff;--blue2:#00b3ff;--ink:#ffffff;--mut:#9fb8e8;--bg:#03071a;--card:#0b1a4a;--line:#1d3a8a;--gold:#f5b301;--red:#ff5a5a;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 500px at 50% -10%,#0a2a8a55,transparent),var(--bg);color:var(--ink);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+header{background:linear-gradient(135deg,#050b24,#0a2a8a 55%,var(--blue));padding:18px 16px;text-align:center}
+header h1{margin:0;font-size:22px;letter-spacing:.3px}
+header p{margin:4px 0 0;opacity:.85;font-size:13px}
+main{max-width:1000px;margin:auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:860px){main{grid-template-columns:1.25fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 6px 22px rgba(0,0,0,.35);animation:entra .35s cubic-bezier(.2,0,0,1) both}
+.card h2{margin:0 0 10px;font-size:15px}
+.full{grid-column:1/-1}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#071540;border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:11px;color:var(--mut)}
+/* tabuleiro */
+.tab{position:relative;width:100%}
+.tab svg{width:100%;height:auto;display:block}
+.tab .tile{transition:transform .2s}
+.tab .atual .anel{stroke:#fff;stroke-width:3}
+.peca-svg{transition:transform .26s cubic-bezier(.2,0,0,1)}
+.casa{aspect-ratio:1;border-radius:12px;background:#071540;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;color:var(--mut);animation:surge .4s cubic-bezier(.2,0,0,1) both;animation-delay:calc(var(--i,0) * 18ms)}
+.casa .n{font-size:12px;line-height:1}
+.casa .ic{display:none;font-size:18px;font-weight:800;line-height:1;margin-top:3px}
+.casa.pergunta{border:2px solid var(--gold);color:#fff;background:linear-gradient(180deg,#3a2c06,#1c1703)}
+.casa.pergunta .ic{display:block;color:var(--gold)}
+.casa.pergunta::before{content:"";position:absolute;inset:-4px;border:1px dashed #f5b30166;border-radius:14px;animation:pisca 2.4s ease-in-out infinite}
+.casa.chegada{border:2px solid var(--blue2);color:#fff;background:repeating-linear-gradient(45deg,#0a2a8a 0 8px,#0066ff 8px 16px)}
+.casa.chegada .n{font-size:13px;font-weight:800;letter-spacing:.5px}
+.casa.atual{outline:2px solid var(--blue2);outline-offset:-2px}
+.peca{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--blue2) 60%,#0066ff);border:2px solid #fff;top:4px;right:4px;animation:salta .22s cubic-bezier(.2,0,0,1)}
+@keyframes surge{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes salta{0%{transform:translateY(-10px) scale(1.15)}100%{transform:none}}
+@keyframes pisca{0%,100%{opacity:.25}50%{opacity:1}}
+.inicio{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut);margin-bottom:6px}
+.inicio .casa{aspect-ratio:auto;width:90px;height:34px}
+/* dado */
+.dado-area{display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap}
+.cena{perspective:520px;width:92px;height:92px;flex:none;margin:6px}
+.cubo{position:relative;width:92px;height:92px;transform-style:preserve-3d;transform:rotateX(0deg) rotateY(0deg)}
+.face{position:absolute;inset:0;border-radius:16px;background:linear-gradient(145deg,rgba(70,120,255,.92),rgba(20,50,190,.9));border:2px solid rgba(255,255,255,.35);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:14px;box-sizing:border-box;backface-visibility:hidden;box-shadow:inset 0 0 18px rgba(255,255,255,.15)}
+.face i{width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:inset 0 -2px 3px rgba(0,0,0,.3);align-self:center;justify-self:center;opacity:0}
+.face i.p{opacity:1}
+.f1{transform:translateZ(46px)}
+.f6{transform:rotateY(180deg) translateZ(46px)}
+.f3{transform:rotateY(90deg) translateZ(46px)}
+.f4{transform:rotateY(-90deg) translateZ(46px)}
+.f2{transform:rotateX(90deg) translateZ(46px)}
+.f5{transform:rotateX(-90deg) translateZ(46px)}
+.passos{margin:0;padding-left:20px;line-height:1.6;font-size:14px}
+.passos b{color:var(--gold)}
+.legendas{display:flex;flex-wrap:wrap;gap:12px 16px;margin-top:12px;font-size:13px;color:var(--mut);align-items:center}
+.legendas span{display:flex;align-items:center;gap:8px}
+.ex{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;font-style:normal;font-weight:800;font-size:12px;color:#fff;background:#071540;border:1px solid var(--line)}
+.ex.pergunta{border:2px solid var(--gold);background:#2a2105;color:var(--gold);font-size:17px}
+.ex.chegada{border:2px solid var(--blue2);background:repeating-linear-gradient(45deg,#0a2a8a 0 6px,#0066ff 6px 12px);font-size:11px}
+.ex.peca{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--blue2) 60%,#0066ff);border:2px solid #fff;width:24px;height:24px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;min-height:44px;transition:transform var(--rapido,120ms) cubic-bezier(.2,0,0,1),opacity .2s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sec{background:#14296e}
+input,select{font:inherit;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#050b24;color:#fff;font-size:16px;min-height:44px}
+label{font-size:13px;color:var(--mut)}
+.msg{min-height:20px;font-size:14px;margin-top:10px;color:var(--mut)}
+.msg.erro{color:var(--red)}
+.msg.ok{color:var(--ok)}
+/* tabelas */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+.eu{font-weight:700}
+.rk-top td:first-child{color:var(--gold);font-weight:800}
+.mut{color:var(--mut);font-size:12px}
+/* login */
+.login{max-width:360px;margin:40px auto;display:grid;gap:10px}
+.login .err{color:var(--red);font-size:13px;min-height:18px}
+/* perguntas */
+dialog{background:var(--card);color:#fff;border:1px solid var(--gold);border-radius:18px;padding:18px;max-width:440px;width:calc(100% - 24px);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(3,7,26,.7)}
+dialog[open]{animation:entra .3s cubic-bezier(.2,0,0,1) both}
+dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
+.opcoes{display:grid;gap:8px}
+.opcoes button{background:#14296e;text-align:left}
+.opcoes button.sel{background:var(--blue)}
+.hide{display:none!important}
+/* festa de chegada */
+.festa{position:fixed;inset:0;z-index:50;background:rgba(3,7,26,.88);display:flex;align-items:center;justify-content:center;padding:16px}
+#confetes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.festa-cartao{position:relative;width:100%;max-width:520px;background:var(--card);border:2px solid var(--gold);border-radius:22px;padding:26px 22px 22px;text-align:center;animation:festaEntra .5s cubic-bezier(.2,0,0,1) both}
+.festa-pre{margin:0;font-size:18px;font-weight:800;color:var(--blue2);letter-spacing:.5px}
+.festa-cartao h2{margin:6px 0 4px;font-size:58px;line-height:1;font-weight:900;color:var(--gold)}
+.festa-nota{margin:0 0 18px;font-size:16px;color:#fff}
+.podio{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:8px 0 20px;min-height:220px}
+.degrau{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.degrau .nome{font-size:15px;font-weight:800;min-height:20px;word-break:break-word}
+.degrau .bloco{width:100%;border-radius:12px 12px 4px 4px;display:flex;align-items:flex-start;justify-content:center;padding-top:10px;font-size:26px;font-weight:900;color:#0b1a4a;transform-origin:bottom;animation:sobe .6s cubic-bezier(.2,0,0,1) both}
+.d1 .bloco{height:150px;background:#facc15;animation-delay:.35s}
+.d2 .bloco{height:110px;background:#e5e7eb;animation-delay:.2s}
+.d3 .bloco{height:80px;background:#f59e0b;animation-delay:.5s}
+.degrau.eu .nome{color:var(--gold)}
+.degrau.eu .bloco{outline:3px solid #fff;outline-offset:2px}
+@keyframes festaEntra{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes sobe{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Caminho MEO</h1>
+  <p id="sub">Vende, ganha jogadas e avança no tabuleiro</p>
+</header>
+
+<main>
+  <!-- LOGIN -->
+  <section id="login" class="card full login">
+    <h2 style="margin:0">Entrar</h2>
+    <label for="nome">Lojista</label>
+    <select id="nome"></select>
+    <label for="pin">PIN (4 dígitos)</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">
+    <button id="btnEntrar">Entrar</button>
+    <div class="err" id="errLogin"></div>
+  </section>
+
+  <!-- COMO SE JOGA -->
+  <section id="como" class="card full">
+    <h2>Como se joga</h2>
+    <ol class="passos">
+      <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
+      <li><b>Ganha jogadas.</b> Os pontos de vendas dão jogadas. Quem tem objetivos maiores precisa de mais pontos por jogada, para o jogo ser justo para todos.</li>
+      <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor. Cada jogada também dá 1 a 3 pontos de bónus.</li>
+      <li><b>Responde.</b> Se caíres numa casa de pergunta, tens de responder antes de lançar outra vez. Acertar dá o prémio da casa, quando estiver definido.</li>
+      <li><b>Pontos decidem.</b> O ranking soma pontos de vendas e de bónus. No fim do jogo, os três primeiros recebem os prémios finais.</li>
+    </ol>
+    <div class="legendas">
+      <span><i class="ex">12</i> Casa normal</span>
+      <span><i class="ex pergunta">?</i> Casa de pergunta</span>
+      <span><i class="ex chegada">FIM</i> Chegada</span>
+      <span><i class="ex peca"></i> A tua peça</span>
+    </div>
+  </section>
+
+  <!-- JOGO -->
+  <section id="jogo" class="card full hide">
+    <div class="stats">
+      <div class="stat"><b id="sPontos">0</b><span>Pontos de vendas</span></div>
+      <div class="stat"><b id="sJog">0</b><span>Jogadas disponíveis</span></div>
+      <div class="stat"><b id="sBonus">0</b><span>Pontos de bónus</span></div>
+      <div class="stat"><b id="sTotal">0</b><span>Total</span></div>
+    </div>
+    <p class="mut" id="regra"></p>
+
+    <div class="tab" id="tab"></div>
+    <div id="legendaPecas" class="mut" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px"></div>
+
+    <div class="dado-area">
+      <div class="cena" aria-label="Dado"><div class="cubo" id="cubo"><div class="face f1"></div><div class="face f2"></div><div class="face f3"></div><div class="face f4"></div><div class="face f5"></div><div class="face f6"></div></div></div>
+      <button id="btnDado">Lançar o dado</button>
+      <button id="btnPerg" class="sec hide">Responder à pergunta</button>
+      <button id="btnPodio" class="sec hide">Ver pódio</button>
+      <span class="mut" id="casaTxt"></span>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </section>
+
+  <section id="sup" class="card full hide">
+    <h2>Supervisor: resumo do jogo</h2>
+    <p class="mut" id="supLimite"></p>
+    <p class="mut" id="supPodio"></p>
+    <table>
+      <thead><tr><th>Lojista</th><th>Prémios</th><th>Jogadas</th><th>Certas</th></tr></thead>
+      <tbody id="tSup"></tbody>
+    </table>
+  </section>
+
+  <section id="vendas" class="card hide">
+    <h2>As tuas vendas neste jogo</h2>
+    <table><tbody id="tVendas"></tbody></table>
+  </section>
+
+  <section id="posicoes" class="card hide">
+    <h2>Posições no tabuleiro</h2>
+    <div id="tPos"></div>
+  </section>
+
+  <section id="ranking" class="card hide">
+    <h2>Ranking</h2>
+    <table>
+      <thead><tr><th>#</th><th>Lojista</th><th>Vendas</th><th>Bónus</th><th>Total</th></tr></thead>
+      <tbody id="tRank"></tbody>
+    </table>
+  </section>
+</main>
+
+<dialog id="perg">
+  <h3 id="pTexto"></h3>
+  <p class="mut" id="pRegra" style="margin:0 0 10px"></p>
+  <div class="opcoes" id="pOpc"></div>
+  <div class="msg" id="pMsg"></div>
+  <div style="margin-top:12px;text-align:right"><button id="pFecha" class="sec">Fechar</button></div>
+</dialog>
+
+<div id="festa" class="festa hide" role="dialog" aria-modal="true" aria-labelledby="festaLugar">
+  <canvas id="confetes"></canvas>
+  <div class="festa-cartao">
+    <p class="festa-pre">CHEGASTE AO FIM!</p>
+    <h2 id="festaLugar">1.º lugar</h2>
+    <p class="festa-nota" id="festaNota"></p>
+    <div class="podio">
+      <div class="degrau d2" id="deg2"><span class="nome" id="pod2"></span><div class="bloco">2.º</div></div>
+      <div class="degrau d1" id="deg1"><span class="nome" id="pod1"></span><div class="bloco">1.º</div></div>
+      <div class="degrau d3" id="deg3"><span class="nome" id="pod3"></span><div class="bloco">3.º</div></div>
+    </div>
+    <button id="festaFecha">Continuar</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://nfpjwxezlrunruzqbhjn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Nf9n_q5rIe3t_dek7H0A9w_gloi0dEJ';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// O PIN fica só na memória desta página (não é guardado em lado nenhum).
+let S = null;          // { nome, pin }
+let estado = null;     // último estado devolvido pela base de dados
+let aOcupado = false;  // evita cliques repetidos enquanto a base de dados responde
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pausa = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
+
+function msg(t, tipo) { const m = $('msg'); m.textContent = t || ''; m.className = 'msg ' + (tipo || ''); }
+
+async function rpc(fn, args) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw new Error('Falha de ligação: ' + (error.message || error.code || 'sem detalhe') + (error.hint ? ' (' + error.hint + ')' : ''));
+  return data;
+}
+
+// ---------- login ----------
+async function carregarLojistas() {
+  try {
+    const nomes = await rpc('tab_lojistas_lista', {});
+    $('nome').innerHTML = nomes.map((n) => `<option>${esc(n)}</option>`).join('');
+  } catch (e) { $('errLogin').textContent = e.message; }
+}
+
+async function entrar() {
+  const nome = $('nome').value, pin = $('pin').value.trim();
+  $('errLogin').textContent = '';
+  if (!/^[0-9]{4}$/.test(pin)) { $('errLogin').textContent = 'O PIN tem 4 dígitos.'; return; }
+  try {
+    const r = await rpc('tab_estado', { p_nome: nome, p_pin: pin });
+    if (!r.ok) { $('errLogin').textContent = r.erro; return; }
+    if (r.supervisor) {
+      $('pin').value = '';
+      $('login').classList.add('hide');
+      $('sup').classList.remove('hide');
+      $('supLimite').textContent = r.limite == null ? 'Limite de prémios por pessoa: por definir.' : 'Limite de prémios por pessoa: ' + r.limite + ' €.';
+      const po = r.podio || {};
+      $('supPodio').textContent = 'Pódio (' + (po.criterio || '') + '): ' + ((po.podio || []).join(', ') || 'ainda ninguém');
+      $('tSup').innerHTML = (r.resumo || []).map((x) => `<tr><td>${esc(x.lojista)}</td><td class="eu">${Number(x.premios_eur).toFixed(2)} €</td><td>${x.jogadas}</td><td>${x.certas}</td></tr>`).join('');
+      return;
+    }
+    S = { nome, pin };
+    $('pin').value = '';
+    $('login').classList.add('hide');
+    ['jogo','vendas','posicoes','ranking'].forEach((id) => $(id).classList.remove('hide'));
+    casas = r.casas;
+    perguntaPos = r.casas_perguntas || [];
+    ROTULOS = r.rotulos || [];
+    desenharTabuleiro();
+    atualizar(r);
+    carregarRanking();
+  } catch (e) { $('errLogin').textContent = e.message; }
+}
+
+// ---------- tabuleiro ----------
+// Percurso sinuoso (vai e volta por linhas), como um jogo de tabuleiro clássico.
+// Cores sóbrias para um público adulto.
+let casas = 24, perguntaPos = [];
+let ROTULOS = [];   // o que se ganha/perde em cada casa (vem do servidor)
+const CORES = ['#2563eb', '#0f766e', '#7c3aed', '#b45309', '#be123c', '#0e7490'];
+const POS = [];   // coordenadas de cada casa (0 = início, casas = chegada)
+
+function coordenadas(i) {
+  const W = 600, pad = 64, passoX = (W - 2 * pad) / 4, passoY = 108;
+  const linha = Math.floor(i / 5);
+  const col = linha % 2 ? 4 - (i % 5) : i % 5;
+  return { x: pad + col * passoX, y: 0, linha };
+}
+
+// Tabuleiro sobre a imagem de fundo (imagens/tabuleiro-v4.webp).
+// Casas nas coordenadas medidas na imagem (1527 x 1030). 0 = START, 30 = FIM.
+const CENTROS = [[145, 930], [480, 931], [614, 932], [755, 932], [895, 930], [1033, 928], [1170, 920], [1277, 882], [1332, 821], [1358, 760], [1352, 696], [1273, 645], [1133, 671], [1002, 703], [868, 730], [727, 741], [583, 727], [481, 675], [432, 607], [404, 538], [405, 470], [452, 407], [580, 393], [711, 389], [845, 393], [989, 404], [1133, 409], [1201, 359], [1186, 299], [1153, 242], [1136, 170]];
+const IMG_W = 1527, IMG_H = 1030;
+function desenharTabuleiro() {
+  POS.length = 0;
+  for (let i = 0; i < CENTROS.length; i++) POS.push({ x: CENTROS[i][0], y: CENTROS[i][1] });
+  const LW = 120, LH = 66;
+  let svg = `<svg viewBox="0 0 ${IMG_W} ${IMG_H}" role="img" aria-label="Tabuleiro com ${casas} casas">`;
+  svg += `<image href="imagens/tabuleiro-v4.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`;
+  svg += `<g id="pecas"></g>`;
+  const p0 = POS[0];
+  svg += `<g id="peca" class="peca-svg" style="transform:translate(${p0.x}px,${p0.y}px)"><circle r="22" fill="#f97316" stroke="#ffffff" stroke-width="5"/><circle r="8" fill="#ffffff"/></g>`;
+  svg += `</svg>`;
+  $('tab').innerHTML = svg;
+}
+
+function pecaEm(pos) {
+  const c = POS[pos];
+  if (!c) return;
+  document.querySelectorAll('.tile.atual').forEach((t) => t.classList.remove('atual'));
+  const t = $('c' + pos);
+  if (t) t.classList.add('atual');
+  const pe = $('peca');
+  if (pe) pe.style.transform = `translate(${c.x}px,${c.y}px)`;
+}
+
+function marcarTipos() { /* os tipos de casa já estão desenhados */ }
+
+// ---------- estado ----------
+function atualizar(e) {
+  estado = e;
+  casas = e.casas;
+  perguntaPos = e.casas_perguntas || perguntaPos;
+  ROTULOS = e.rotulos || ROTULOS;
+  $('sPontos').textContent = e.pontos_vendas;
+  $('sJog').textContent = e.disponiveis;
+  $('sBonus').textContent = e.bonus;
+  $('sTotal').textContent = e.total;
+  const porJogada = Math.round(e.vendas_por_jogada * (Number(e.ponderador) || 1) * 10) / 10;
+  $('regra').textContent = `Estás na casa ${e.pos} de ${e.casas}. Precisas de ${String(porJogada).replace('.', ',')} pontos de vendas por jogada (ajustado ao teu objetivo). Cada jogada dá 1 a 3 pontos de bónus.`;
+  $('casaTxt').textContent = e.pos >= e.casas ? 'Chegaste ao fim.' : `Estás na casa ${e.pos}.`;
+  pecaEm(e.pos);
+  marcarTipos();
+  $('tVendas').innerHTML = Object.entries(e.contagens || {})
+    .map(([p, n]) => `<tr><td>${esc(p)}</td><td class="eu">${n}</td></tr>`).join('');
+  $('btnDado').disabled = !!e.pendente || e.disponiveis <= 0 || e.pos >= e.casas;
+  $('btnPerg').classList.toggle('hide', !e.pendente);
+  if (e.pendente && !$('perg').open) mostrarPergunta(e.pendente);
+  $('btnPodio').classList.toggle('hide', !e.lugar);
+  // a festa aparece uma vez por pessoa, quando chega ao FIM
+  if (e.lugar && localStorage.getItem('festa:' + e.nome) !== '1') {
+    if ($('perg').open) festaPendente = true; else mostrarFesta(e);
+  }
+}
+
+async function recarregar() {
+  const e = await rpc('tab_estado', { p_nome: S.nome, p_pin: S.pin });
+  if (e.ok) atualizar(e);
+  return e;
+}
+
+// ---------- dado 3D ----------
+// posições dos pontos numa grelha 3x3 (0 a 8)
+const FACES = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+// rotação (X, Y) que põe cada face virada para quem vê
+const ORIENTACAO = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+const ANG = { x: 0, y: 0 };   // ângulos acumulados, para a rotação ser sempre para a frente
+
+function iniciarCubo() {
+  const cubo = $('cubo');
+  for (let v = 1; v <= 6; v++) {
+    const f = cubo.querySelector('.f' + v);
+    f.innerHTML = Array.from({ length: 9 }, (_, i) => '<i class="' + (FACES[v].includes(i) ? 'p' : '') + '"></i>').join('');
+  }
+  cubo.setAttribute('aria-label', 'Dado');
+}
+
+// roda o cubo até à face n; dur = duração em ms; voltas = voltas extra a dar
+function girarDado(n, dur, voltas) {
+  const cubo = $('cubo');
+  const [ox, oy] = ORIENTACAO[n];
+  const dx = ((ox - ANG.x) % 360 + 360) % 360 + 360 * voltas;
+  const dy = ((oy - ANG.y) % 360 + 360) % 360 + 360 * voltas;
+  ANG.x += dx; ANG.y += dy;
+  cubo.style.transition = dur ? `transform ${dur}ms cubic-bezier(.2,0,0,1)` : 'none';
+  cubo.style.transform = `rotateX(${ANG.x}deg) rotateY(${ANG.y}deg)`;
+  cubo.setAttribute('aria-label', 'Dado: ' + n);
+}
+
+// enquanto o servidor responde, o cubo gira ao acaso
+async function baralharDado() {
+  const t0 = Date.now(), dur = 900 * pausa();
+  while (Date.now() - t0 < dur) {
+    girarDado(1 + Math.floor(Math.random() * 6), 320, 1);
+    await sleep(340);
+  }
+}
+
+async function lancarDado() {
+  if (aOcupado || !S) return;
+  aOcupado = true; $('btnDado').disabled = true; msg('');
+  try {
+    const pedido = rpc('tab_jogar', { p_nome: S.nome, p_pin: S.pin });
+    await baralharDado();
+    const r = await pedido;
+    if (!r.ok) { msg(r.erro, 'erro'); await recarregar(); return; }
+    girarDado(r.dado, 1100 * pausa(), 1);
+    await sleep(1100 * pausa());
+    // anda casa a casa
+    for (let p = r.de + 1; p <= r.para; p++) {
+      pecaEm(p);
+      await sleep(180 * pausa());
+    }
+    msg(`Saiu ${r.dado}: avanças ${r.dado} casa${r.dado > 1 ? 's' : ''}. Ganhaste ${r.bonus} ponto${r.bonus > 1 ? 's' : ''} de bónus.`, 'ok');
+    const e = await recarregar();
+    if (r.pergunta) mostrarPergunta(r.pergunta);
+    else if (r.chegada) msg('Chegaste ao fim do percurso!', 'ok');
+    if (e.ok) carregarRanking();
+  } catch (e) {
+    msg(e.message, 'erro');
+  } finally {
+    aOcupado = false;
+    if (estado) $('btnDado').disabled = !!estado.pendente || estado.disponiveis <= 0 || estado.pos >= estado.casas;
+  }
+}
+
+// ---------- perguntas ----------
+function mostrarPergunta(p) {
+  $('pTexto').textContent = p.texto;
+  $('pRegra').textContent = '';
+  $('pMsg').textContent = '';
+  $('pOpc').innerHTML = p.opcoes.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('');
+  $('pOpc').querySelectorAll('button').forEach((b) => b.onclick = () => responder(+b.dataset.i));
+  $('pFecha').classList.remove('hide');
+  if (!$('perg').open) $('perg').showModal();
+}
+
+async function responder(i) {
+  if (aOcupado) return;
+  aOcupado = true;
+  $('pOpc').querySelectorAll('button').forEach((b) => b.disabled = true);
+  try {
+    const r = await rpc('tab_responder', { p_nome: S.nome, p_pin: S.pin, p_escolha: i });
+    if (!r.ok) { $('pMsg').textContent = r.erro; $('pMsg').className = 'msg erro'; return; }
+    $('pMsg').textContent = r.mensagem;
+    $('pMsg').className = 'msg ' + (r.correta ? 'ok' : 'erro');
+    $('pFecha').classList.remove('hide');
+    await recarregar();
+    carregarRanking();
+  } catch (e) {
+    $('pMsg').textContent = e.message; $('pMsg').className = 'msg erro';
+  } finally {
+    aOcupado = false;
+  }
+}
+
+$('pFecha').onclick = () => {
+  $('perg').close();
+  if (festaPendente && estado) { festaPendente = false; mostrarFesta(estado); }
+};
+
+// ---------- festa de chegada ----------
+let festaPendente = false;
+function mostrarFesta(e) {
+  localStorage.setItem('festa:' + e.nome, '1');
+  $('festaLugar').textContent = e.lugar + '.º lugar';
+  $('festaNota').textContent = e.lugar <= 3
+    ? 'Estás no pódio! Parabéns pela corrida!'
+    : 'Parabéns por chegares ao fim! O pódio é dos três primeiros a chegar.';
+  const ch = e.chegadas || [];
+  [1, 2, 3].forEach((n) => {
+    $('pod' + n).textContent = ch[n - 1] || '—';
+    $('deg' + n).classList.toggle('eu', ch[n - 1] === e.nome);
+  });
+  // volta a tocar a animação dos degraus
+  document.querySelectorAll('.degrau .bloco').forEach((b) => { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; });
+  $('festa').classList.remove('hide');
+  $('festaFecha').focus();
+  confetes();
+}
+$('festaFecha').onclick = () => $('festa').classList.add('hide');
+$('btnPodio').onclick = () => { if (estado && estado.lugar) mostrarFesta(estado); };
+
+function confetes() {
+  if (!pausa()) return;                       // reduzir movimento: sem confetes
+  const c = $('confetes'), ctx = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cores = ['#facc15', '#38bdf8', '#f97316', '#22c55e', '#ffffff', '#e11d48'];
+  const pecas = Array.from({ length: 180 }, () => ({
+    x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.6,
+    vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4,
+    r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+    w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, cor: cores[Math.floor(Math.random() * cores.length)],
+  }));
+  const fim = performance.now() + 4500;
+  (function passo(t) {
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const p of pecas) {
+      p.x += p.vx; p.y += p.vy; p.r += p.vr; p.vy += 0.04;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.cor;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    }
+    if (t < fim && !$('festa').classList.contains('hide')) requestAnimationFrame(passo);
+    else ctx.clearRect(0, 0, c.width, c.height);
+  })(performance.now());
+}
+
+// ---------- ranking ----------
+// cor estável por nome, para cada jogador manter a mesma peça
+const CORES_JOG = ['#22c55e', '#e11d48', '#a855f7', '#eab308', '#06b6d4', '#84cc16', '#f472b6', '#94a3b8'];
+let RANK = [];
+const DESLOC = [[-16, -14], [16, -14], [-16, 14], [16, 14]];
+function corDe(nome) {
+  let h = 0;
+  for (const ch of String(nome)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return CORES_JOG[h % CORES_JOG.length];
+}
+function iniciais(nome) {
+  return String(nome).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+}
+function desenharPecas() {
+  const g = $('tab').querySelector('#pecas');
+  if (!g) return;
+  const ocupadas = {};
+  g.innerHTML = RANK.filter((x) => x.nome !== S?.nome).map((x) => {
+    const c = POS[x.casa];
+    if (!c) return '';
+    const k = ocupadas[x.casa] || 0;
+    ocupadas[x.casa] = k + 1;
+    const [dx, dy] = DESLOC[k % DESLOC.length];
+    return `<g transform="translate(${c.x + dx},${c.y + dy})"><title>${esc(x.nome)}: casa ${x.casa}</title>`
+      + `<circle r="12" fill="${corDe(x.nome)}" stroke="#ffffff" stroke-width="2.5"/>`
+      + `<text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#0b1a4a" font-family="system-ui,Segoe UI,sans-serif">${esc(iniciais(x.nome))}</text></g>`;
+  }).join('');
+  $('legendaPecas').innerHTML = RANK.map((x) => {
+    const eu = x.nome === S?.nome;
+    const cor = eu ? '#f97316' : corDe(x.nome);
+    return `<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${cor};border:1px solid #fff;margin-right:4px"></i>`
+      + `${esc(x.nome)}${eu ? ' (tu)' : ''}: casa ${x.casa}</span>`;
+  }).join('');
+}
+
+async function carregarRanking() {
+  try {
+    const lista = await rpc('tab_ranking', {});
+    RANK = lista;
+    desenharPecas();
+    $('tRank').innerHTML = lista.map((x, i) => `
+      <tr class="${i < 3 ? 'rk-top' : ''}${x.nome === S?.nome ? '' : ''}">
+        <td>${i + 1}</td>
+        <td>${esc(x.nome)}${x.nome === S?.nome ? ' <span class="mut">(tu)</span>' : ''}</td>
+        <td>${x.pontos_vendas}</td><td>${x.bonus}</td><td class="eu">${x.total}</td>
+      </tr>`).join('');
+    $('tPos').innerHTML = lista.map((x) => {
+      const pct = casas ? Math.round((x.casa / casas) * 100) : 0;
+      return `<div style="display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:8px 0">`
+        + `<span>${esc(x.nome)}${x.nome === S?.nome ? ' <span class="mut">(tu)</span>' : ''}</span>`
+        + `<span class="eu">casa ${x.casa} de ${casas}</span>`
+        + `<div style="grid-column:1/-1;height:10px;border-radius:99px;background:#14296e;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--blue2)"></i></div></div>`;
+    }).join('');
+  } catch (e) { /* o ranking não é essencial */ }
+}
+
+// ---------- eventos ----------
+$('btnEntrar').onclick = entrar;
+$('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
+$('btnDado').onclick = lancarDado;
+$('btnPerg').onclick = () => { if (estado && estado.pendente) mostrarPergunta(estado.pendente); };
+iniciarCubo();
+girarDado(1, 0, 0);
+carregarLojistas();
+</script>
+</body>
+</html>
