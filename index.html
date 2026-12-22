@@ -12,39 +12,68 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 header{background:linear-gradient(135deg,#050b24,#0a2a8a 55%,var(--blue));padding:18px 16px;text-align:center}
 header h1{margin:0;font-size:22px;letter-spacing:.3px}
 header p{margin:4px 0 0;opacity:.85;font-size:13px}
-main{max-width:1000px;margin:auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr}
-@media(min-width:860px){main{grid-template-columns:1.25fr 1fr}}
+main{max-width:1000px;margin:auto;padding:12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 6px 22px rgba(0,0,0,.35);animation:entra .35s cubic-bezier(.2,0,0,1) both}
 .card h2{margin:0 0 10px;font-size:15px}
 .full{grid-column:1/-1}
 @keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.stat{background:#071540;border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
-.stat b{display:block;font-size:20px}
-.stat span{font-size:11px;color:var(--mut)}
+.stat{background:#071540;border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mut)}
+.stat.tem{background:var(--blue);border-color:#6aa5ff}
+.stat.tem span{color:#fff}
+/* quanto falta para a próxima jogada */
+.falta{margin:12px 0;font-size:15px}
+.falta .barra{height:10px;margin-top:6px;border-radius:99px;background:#14296e;overflow:hidden}
+.falta .barra i{display:block;height:100%;border-radius:99px;background:var(--gold);transform-origin:left;transition:transform .45s cubic-bezier(.2,0,0,1)}
 /* tabuleiro */
-.tab{position:relative;width:100%}
+.tab{width:100%;border-radius:12px;overflow:hidden}
 .tab svg{width:100%;height:auto;display:block}
-.tab .tile{transition:transform .2s}
-.tab .atual .anel{stroke:#fff;stroke-width:3}
 .peca-svg{transition:transform .26s cubic-bezier(.2,0,0,1)}
-.casa{aspect-ratio:1;border-radius:12px;background:#071540;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;color:var(--mut);animation:surge .4s cubic-bezier(.2,0,0,1) both;animation-delay:calc(var(--i,0) * 18ms)}
-.casa .n{font-size:12px;line-height:1}
-.casa .ic{display:none;font-size:18px;font-weight:800;line-height:1;margin-top:3px}
-.casa.pergunta{border:2px solid var(--gold);color:#fff;background:linear-gradient(180deg,#3a2c06,#1c1703)}
-.casa.pergunta .ic{display:block;color:var(--gold)}
-.casa.pergunta::before{content:"";position:absolute;inset:-4px;border:1px dashed #f5b30166;border-radius:14px;animation:pisca 2.4s ease-in-out infinite}
-.casa.chegada{border:2px solid var(--blue2);color:#fff;background:repeating-linear-gradient(45deg,#0a2a8a 0 8px,#0066ff 8px 16px)}
-.casa.chegada .n{font-size:13px;font-weight:800;letter-spacing:.5px}
-.casa.atual{outline:2px solid var(--blue2);outline-offset:-2px}
-.peca{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--blue2) 60%,#0066ff);border:2px solid #fff;top:4px;right:4px;animation:salta .22s cubic-bezier(.2,0,0,1)}
-@keyframes surge{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
-@keyframes salta{0%{transform:translateY(-10px) scale(1.15)}100%{transform:none}}
-@keyframes pisca{0%,100%{opacity:.25}50%{opacity:1}}
-.inicio{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut);margin-bottom:6px}
-.inicio .casa{aspect-ratio:auto;width:90px;height:34px}
+.peca-svg .salto{animation:salto .26s cubic-bezier(.2,0,0,1)}
+@keyframes salto{50%{transform:translateY(-34px)}}
+.peca-svg .onda{transform-box:fill-box;transform-origin:center;animation:onda 2.4s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes onda{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(2);opacity:0}}
+.sob-tab{display:flex;justify-content:flex-end;margin-top:8px}
+.sob-tab button{padding:8px 14px;font-size:14px}
+@media(max-width:600px){
+  header{padding:12px 16px}
+  #jogo{padding:12px 0}
+  #jogo > :not(.campo), .sob-tab, .dado-area{margin-left:12px;margin-right:12px}
+  .tab{border-radius:0}
+}
+@media(min-width:860px){
+  main{max-width:1240px}
+  .campo{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:stretch}
+  .sob-tab{display:none}
+  .campo .dado-area{margin-top:0}
+  .campo .mesa{flex:1;min-height:220px}
+  #btnDado{flex:0 0 auto;width:100%}
+  body.modo-sup .campo{display:block}
+}
+/* corrida */
+.corredor{display:grid;grid-template-columns:28px 26px 1fr auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.corredor:last-child{border-bottom:0}
+.corredor .lg{font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}
+.corredor.pod .lg{color:var(--gold)}
+.corredor .ini{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#0b1a4a;border:2px solid #fff}
+.corredor.eu{font-weight:700}
+.corredor .pista{grid-column:3/-1;height:8px;border-radius:99px;background:#14296e;overflow:hidden}
+.corredor .pista i{display:block;height:100%;border-radius:99px}
+.rolar{overflow-x:auto}
+.rolar table{min-width:680px}
+summary{cursor:pointer;font-weight:700;font-size:15px;min-height:28px}
+summary:focus-visible,button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+.capa{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:left 12%;border-radius:12px}
 /* dado */
-.dado-area{display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap}
+.dado-area{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px}
+.mesa{position:relative;width:100%;height:190px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(70% 90% at 50% 62%,#1b4fd0,#0a2070 60%,#071540);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mesa canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:pointer}
+.mesa.tem3d .cena{display:none}
+.botoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+#btnDado{flex:1 1 220px;max-width:420px;min-height:52px;font-size:18px}
 .cena{perspective:520px;width:92px;height:92px;flex:none;margin:6px}
 .cubo{position:relative;width:92px;height:92px;transform-style:preserve-3d;transform:rotateX(0deg) rotateY(0deg)}
 .face{position:absolute;inset:0;border-radius:16px;background:linear-gradient(145deg,rgba(70,120,255,.92),rgba(20,50,190,.9));border:2px solid rgba(255,255,255,.35);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:14px;box-sizing:border-box;backface-visibility:hidden;box-shadow:inset 0 0 18px rgba(255,255,255,.15)}
@@ -58,12 +87,6 @@ main{max-width:1000px;margin:auto;padding:12px;display:grid;gap:12px;grid-templa
 .f5{transform:rotateX(-90deg) translateZ(46px)}
 .passos{margin:0;padding-left:20px;line-height:1.6;font-size:14px}
 .passos b{color:var(--gold)}
-.legendas{display:flex;flex-wrap:wrap;gap:12px 16px;margin-top:12px;font-size:13px;color:var(--mut);align-items:center}
-.legendas span{display:flex;align-items:center;gap:8px}
-.ex{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;font-style:normal;font-weight:800;font-size:12px;color:#fff;background:#071540;border:1px solid var(--line)}
-.ex.pergunta{border:2px solid var(--gold);background:#2a2105;color:var(--gold);font-size:17px}
-.ex.chegada{border:2px solid var(--blue2);background:repeating-linear-gradient(45deg,#0a2a8a 0 6px,#0066ff 6px 12px);font-size:11px}
-.ex.peca{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--blue2) 60%,#0066ff);border:2px solid #fff;width:24px;height:24px}
 button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;min-height:44px;transition:transform var(--rapido,120ms) cubic-bezier(.2,0,0,1),opacity .2s}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -78,11 +101,22 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 .eu{font-weight:700}
-.rk-top td:first-child{color:var(--gold);font-weight:800}
 .mut{color:var(--mut);font-size:12px}
 /* login */
 .login{max-width:360px;margin:40px auto;display:grid;gap:10px}
 .login .err{color:var(--red);font-size:13px;min-height:18px}
+.login{position:relative;overflow:visible;transition:border-color .3s}
+#btnEntrar{position:relative;background:#1e3a8a;transition:transform .28s cubic-bezier(.2,0,0,1),background-color .25s}
+.login.pronto #btnEntrar{background:#16a34a}
+.login .dica{font-size:13px;color:var(--mut);min-height:18px;margin:0}
+.login.sucesso{border-color:#22c55e;outline:3px solid #22c55e;outline-offset:3px}
+.login .ok-entrada{display:none;flex-direction:column;align-items:center;gap:10px;padding:18px 0 6px}
+.login.sucesso .ok-entrada{display:flex}
+.login.sucesso > :not(.ok-entrada){display:none}
+.ok-entrada .visto{width:76px;height:76px;border-radius:50%;background:#16a34a;display:flex;align-items:center;justify-content:center;animation:popVisto .45s cubic-bezier(.2,0,0,1) both}
+.ok-entrada .visto svg{width:40px;height:40px}
+.ok-entrada b{font-size:26px}
+@keyframes popVisto{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
 /* perguntas */
 dialog{background:var(--card);color:#fff;border:1px solid var(--gold);border-radius:18px;padding:18px;max-width:440px;width:calc(100% - 24px);box-shadow:0 10px 40px rgba(0,0,0,.6)}
 dialog::backdrop{background:rgba(3,7,26,.7)}
@@ -90,11 +124,16 @@ dialog[open]{animation:entra .3s cubic-bezier(.2,0,0,1) both}
 dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .opcoes{display:grid;gap:8px}
 .opcoes button{background:#14296e;text-align:left}
-.opcoes button.sel{background:var(--blue)}
+.opcoes button:disabled{opacity:1}
+.opcoes.feito button{opacity:.55}
+.opcoes.feito button.certa{opacity:1;background:#166534;outline:2px solid var(--ok)}
+.opcoes.feito button.falhada{opacity:1;background:#7f1d1d;outline:2px solid var(--red)}
+.tema{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:99px;background:#3a2c06;color:var(--gold);font-size:13px;font-weight:700}
+.explica{margin:10px 0 0;padding:12px;border-radius:12px;background:#071540;font-size:15px;line-height:1.45}
 .hide{display:none!important}
 .radar{margin:12px 0 0;padding:14px 16px;border-radius:14px;background:#3b0a0a;border:2px solid #ef4444;color:#fff;font-size:15px;line-height:1.45}
 .radar b{color:#fca5a5;display:block;font-size:17px;margin-bottom:4px}
-body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #regra, body.modo-sup #msg, body.modo-sup #peca{display:none!important}
+body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-sup #msg, body.modo-sup #peca{display:none!important}
 /* festa de chegada */
 .festa{position:fixed;inset:0;z-index:50;background:rgba(3,7,26,.88);display:flex;align-items:center;justify-content:center;padding:16px}
 #confetes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -127,50 +166,47 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #regra, body.modo-
 <main>
   <!-- LOGIN -->
   <section id="login" class="card full login">
+    <img class="capa" src="imagens/tabuleiro-v4.webp" alt="">
     <h2 style="margin:0">Entrar</h2>
     <label for="nome">Lojista</label>
     <select id="nome"></select>
     <label for="pin">PIN (4 dígitos)</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*">
     <button id="btnEntrar">Entrar</button>
+    <p class="dica" id="dicaLogin" aria-live="polite"></p>
     <div class="err" id="errLogin"></div>
-  </section>
-
-  <!-- COMO SE JOGA -->
-  <section id="como" class="card full">
-    <h2>Como se joga</h2>
-    <ol class="passos">
-      <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
-      <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span></li>
-      <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor. Cada jogada também dá 1 a 3 pontos de bónus.</li>
-      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. Acertar dá uma recompensa; falhar, a partir da segunda vez, dá uma penalização.</li>
-      <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, o pódio é decidido pelos pontos.</li>
-    </ol>
-    <div class="legendas">
-      <span><i class="ex peca"></i> A tua peça</span>
-      <span><i class="ex peca" style="background:#22c55e"></i> Colegas (com as iniciais)</span>
+    <div class="ok-entrada" aria-live="polite">
+      <div class="visto"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></div>
+      <b id="okNome">Entraste!</b>
     </div>
   </section>
 
   <!-- JOGO -->
   <section id="jogo" class="card full hide">
     <div class="stats">
-      <div class="stat"><b id="sPontos">0</b><span>Pontos de vendas</span></div>
-      <div class="stat"><b id="sJog">0</b><span>Jogadas disponíveis</span></div>
-      <div class="stat"><b id="sBonus">0</b><span>Pontos de bónus</span></div>
-      <div class="stat"><b id="sTotal">0</b><span>Total</span></div>
+      <div class="stat" id="cxJog"><b id="sJog">0</b><span>Jogadas</span></div>
+      <div class="stat"><b id="sCasa">0</b><span id="sCasas">Casa</span></div>
+      <div class="stat"><b id="sLugar">–</b><span>Lugar</span></div>
+      <div class="stat"><b id="sTotal">0</b><span>Pontos</span></div>
     </div>
-    <p class="mut" id="regra"></p>
+    <div class="falta" id="falta"><span id="faltaTxt"></span><div class="barra"><i id="faltaBarra"></i></div></div>
 
-    <div class="tab" id="tab"></div>
-    <div id="legendaPecas" class="mut" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px"></div>
+    <div class="campo">
+    <div>
+      <div class="tab" id="tab"></div>
+      <div class="sob-tab"><button id="btnZoom" class="sec" aria-pressed="false">Ver de perto</button></div>
+    </div>
 
     <div class="dado-area">
-      <div class="cena" aria-label="Dado"><div class="cubo" id="cubo"><div class="face f1"></div><div class="face f2"></div><div class="face f3"></div><div class="face f4"></div><div class="face f5"></div><div class="face f6"></div></div></div>
-      <button id="btnDado">Lançar o dado</button>
-      <button id="btnPerg" class="sec hide">Responder à pergunta</button>
-      <button id="btnPodio" class="sec hide">Ver pódio</button>
-      <span class="mut" id="casaTxt"></span>
+      <div class="mesa" id="mesa">
+        <div class="cena" aria-hidden="true"><div class="cubo" id="cubo"><div class="face f1"></div><div class="face f2"></div><div class="face f3"></div><div class="face f4"></div><div class="face f5"></div><div class="face f6"></div></div></div>
+      </div>
+      <div class="botoes">
+        <button id="btnDado">Lançar o dado</button>
+        <button id="btnPerg" class="hide">Responder à pergunta</button>
+        <button id="btnPodio" class="sec hide">Ver pódio</button>
+      </div>
+    </div>
     </div>
     <div class="msg" id="msg" aria-live="polite"></div>
     <div id="radarAviso" class="radar hide" role="status"></div>
@@ -180,10 +216,15 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #regra, body.modo-
     <h2>Supervisor: resumo do jogo</h2>
     <p class="mut" id="supLimite"></p>
     <p class="mut" id="supPodio"></p>
-    <table>
+    <div class="rolar"><table>
       <thead><tr><th>Lojista</th><th>Radar</th><th>Casa</th><th>Pontos</th><th>Ponderador</th><th>Jogadas por fazer</th><th>Jogadas feitas</th><th>Certas</th><th>Prémios</th></tr></thead>
       <tbody id="tSup"></tbody>
-    </table>
+    </table></div>
+  </section>
+
+  <section id="corrida" class="card hide">
+    <h2>A corrida</h2>
+    <div id="tCorrida"></div>
   </section>
 
   <section id="vendas" class="card hide">
@@ -191,25 +232,29 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #regra, body.modo-
     <table><tbody id="tVendas"></tbody></table>
   </section>
 
-  <section id="posicoes" class="card hide">
-    <h2>Posições no tabuleiro</h2>
-    <div id="tPos"></div>
-  </section>
 
-  <section id="ranking" class="card hide">
-    <h2>Ranking</h2>
-    <table>
-      <thead><tr><th>#</th><th>Lojista</th><th>Vendas</th><th>Bónus</th><th>Total</th></tr></thead>
-      <tbody id="tRank"></tbody>
-    </table>
+  <!-- COMO SE JOGA -->
+  <section id="como" class="card full">
+    <details id="regras" open>
+    <summary>Como se joga</summary>
+    <ol class="passos">
+      <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
+      <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span></li>
+      <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor. Cada jogada também dá 1 a 3 pontos de bónus.</li>
+      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Acertar dá uma recompensa; falhar, a partir da segunda vez, dá uma penalização.</li>
+      <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos.</li>
+    </ol>
+    </details>
   </section>
 </main>
 
 <dialog id="perg">
+  <span class="tema hide" id="pTema"></span>
   <h3 id="pTexto"></h3>
   <p class="mut" id="pRegra" style="margin:0 0 10px"></p>
   <div class="opcoes" id="pOpc"></div>
-  <div class="msg" id="pMsg"></div>
+  <div class="msg" id="pMsg" aria-live="polite"></div>
+  <p class="explica hide" id="pExp"></p>
   <div style="margin-top:12px;text-align:right"><button id="pFecha" class="sec">Fechar</button></div>
 </dialog>
 
@@ -255,7 +300,7 @@ async function rpc(fn, args) {
 // ---------- login ----------
 async function carregarLojistas() {
   try {
-    const nomes = await rpc('tab_lojistas_lista', {});
+    const nomes = NOMES = await rpc('tab_lojistas_lista', {});
     // o Supervisor não está na lista de lojistas: entra pela última opção
     $('nome').innerHTML = nomes.map((n) => `<option>${esc(n)}</option>`).join('')
       + '<option disabled>──────────</option><option>Supervisor</option>';
@@ -269,31 +314,32 @@ async function entrar() {
   try {
     const r = await rpc('tab_estado', { p_nome: nome, p_pin: pin });
     if (!r.ok) { $('errLogin').textContent = r.erro; return; }
+    await celebrarEntrada(nome);
     if (r.supervisor) {
       $('pin').value = '';
       $('login').classList.add('hide');
       $('sup').classList.remove('hide');
-      $('supLimite').textContent = r.limite == null ? 'Limite de prémios por pessoa: por definir.' : 'Limite de prémios por pessoa: ' + r.limite + ' €.';
+      $('supLimite').textContent = r.limite == null ? 'Limite de prémios: por definir.' : `Raspadinhas: ${r.gasto ?? 0} € já ganhos. Limite para o jogo todo (pódio incluído): ${r.limite} €.`;
       const po = r.podio || {};
       $('supPodio').textContent = 'Pódio (' + (po.criterio || '') + '): ' + ((po.podio || []).join(', ') || 'ainda ninguém');
       const num = (v) => String(v).replace('.', ',');
-      $('tSup').innerHTML = (r.resumo || []).map((x) => `<tr><td>${esc(x.lojista)}</td><td>${x.radar ? '<b style="color:#fca5a5">Apanhado</b>' : '–'}</td><td class="eu">${x.casa}</td><td>${x.pontos}</td><td>${num(x.ponderador)}</td><td>${x.disponiveis}</td><td>${x.jogadas}</td><td>${x.certas}</td><td>${Number(x.premios_eur).toFixed(2)} €</td></tr>`).join('');
+      $('tSup').innerHTML = (r.resumo || []).map((x) => `<tr><td><i style="display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:${corDe(x.lojista)}"></i>${esc(x.lojista)}</td><td>${x.radar ? '<b style="color:#fca5a5">Apanhado</b>' : '–'}</td><td class="eu">${x.casa}</td><td>${x.pontos}</td><td>${num(x.ponderador)}</td><td>${x.disponiveis}</td><td>${x.jogadas}</td><td>${x.certas}</td><td>${Number(x.premios_eur).toFixed(2)} €</td></tr>`).join('');
       // o jogo: tabuleiro com a peça de cada lojista
       document.body.classList.add('modo-sup');
       $('jogo').classList.remove('hide');
       casas = r.casas || 30;
-      desenharTabuleiro();
       RANK = (r.resumo || []).map((x) => ({ nome: x.lojista, casa: x.casa }));
-      desenharPecas();
+      $('regras').open = false;
+      desenharTabuleiro();
       return;
     }
     S = { nome, pin };
     $('pin').value = '';
     $('login').classList.add('hide');
-    ['jogo','vendas','posicoes','ranking'].forEach((id) => $(id).classList.remove('hide'));
+    ['jogo','vendas','corrida'].forEach((id) => $(id).classList.remove('hide'));
     casas = r.casas;
-    perguntaPos = r.casas_perguntas || [];
-    ROTULOS = r.rotulos || [];
+    $('regras').open = false;
+    iniciarDado3D();
     desenharTabuleiro();
     atualizar(r);
     carregarRanking();
@@ -301,67 +347,79 @@ async function entrar() {
 }
 
 // ---------- tabuleiro ----------
-// Percurso sinuoso (vai e volta por linhas), como um jogo de tabuleiro clássico.
-// Cores sóbrias para um público adulto.
-let casas = 24, perguntaPos = [];
-let ROTULOS = [];   // o que se ganha/perde em cada casa (vem do servidor)
-const CORES = ['#2563eb', '#0f766e', '#7c3aed', '#b45309', '#be123c', '#0e7490'];
+let casas = 30;
 const POS = [];   // coordenadas de cada casa (0 = início, casas = chegada)
-
-function coordenadas(i) {
-  const W = 600, pad = 64, passoX = (W - 2 * pad) / 4, passoY = 108;
-  const linha = Math.floor(i / 5);
-  const col = linha % 2 ? 4 - (i % 5) : i % 5;
-  return { x: pad + col * passoX, y: 0, linha };
-}
 
 // Tabuleiro sobre a imagem de fundo (imagens/tabuleiro-v4.webp).
 // Casas nas coordenadas medidas na imagem (1527 x 1030). 0 = START, 30 = FIM.
 const CENTROS = [[145, 930], [480, 931], [614, 932], [755, 932], [895, 930], [1033, 928], [1170, 920], [1277, 882], [1332, 821], [1358, 760], [1352, 696], [1273, 645], [1133, 671], [1002, 703], [868, 730], [727, 741], [583, 727], [481, 675], [432, 607], [404, 538], [405, 470], [452, 407], [580, 393], [711, 389], [845, 393], [989, 404], [1133, 409], [1201, 359], [1186, 299], [1153, 242], [1136, 170]];
 const IMG_W = 1527, IMG_H = 1030;
+let perto = false, posAtual = 0;
+// Peças com o mesmo tamanho no ecrã em qualquer aparelho: raio em píxeis -> unidades da imagem
+// (em ecrãs grandes crescem com o tabuleiro)
+const raio = (px) => Math.max(px * (perto ? .5 : 1) * IMG_W / Math.max(1, $('tab').clientWidth), px * 2.9);
 function desenharTabuleiro() {
   POS.length = 0;
-  for (let i = 0; i < CENTROS.length; i++) POS.push({ x: CENTROS[i][0], y: CENTROS[i][1] });
-  const LW = 120, LH = 66;
-  let svg = `<svg viewBox="0 0 ${IMG_W} ${IMG_H}" role="img" aria-label="Tabuleiro com ${casas} casas">`;
-  svg += `<image href="imagens/tabuleiro-v4.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`;
-  svg += `<g id="pecas"></g>`;
-  const p0 = POS[0];
-  svg += `<g id="peca" class="peca-svg" style="transform:translate(${p0.x}px,${p0.y}px)"><circle r="22" fill="#f97316" stroke="#ffffff" stroke-width="5"/><circle r="8" fill="#ffffff"/></g>`;
-  svg += `</svg>`;
-  $('tab').innerHTML = svg;
+  for (const [x, y] of CENTROS) POS.push({ x, y });
+  $('tab').innerHTML = `<svg viewBox="0 0 ${IMG_W} ${IMG_H}" role="img" aria-label="Tabuleiro com ${casas} casas">`
+    + `<defs><radialGradient id="gEu" cx="35%" cy="30%"><stop offset="0" stop-color="#ffd9b8"/><stop offset=".45" stop-color="#f97316"/><stop offset="1" stop-color="#b43c04"/></radialGradient></defs>`
+    + `<image href="imagens/tabuleiro-v4.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`
+    + `<g id="pecas"></g><g id="peca" class="peca-svg"></g></svg>`;
+  desenharPecas();
 }
-
-function pecaEm(pos) {
-  const c = POS[pos];
-  if (!c) return;
-  document.querySelectorAll('.tile.atual').forEach((t) => t.classList.remove('atual'));
-  const t = $('c' + pos);
-  if (t) t.classList.add('atual');
-  const pe = $('peca');
-  if (pe) pe.style.transform = `translate(${c.x}px,${c.y}px)`;
+// enquadramento: o tabuleiro todo, ou metade dele à volta da peça
+function enquadrar() {
+  const svg = $('tab').firstElementChild, c = POS[posAtual];
+  if (!svg || !c) return;
+  const w = perto ? IMG_W / 2 : IMG_W, h = perto ? IMG_H / 2 : IMG_H;
+  const x = Math.min(IMG_W - w, Math.max(0, c.x - w / 2)), y = Math.min(IMG_H - h, Math.max(0, c.y - h / 2));
+  svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
 }
-
-function marcarTipos() { /* os tipos de casa já estão desenhados */ }
+function pecaEm(pos, salta) {
+  const c = POS[pos], pe = $('peca');
+  if (!c || !pe) return;
+  posAtual = pos;
+  pe.style.transform = `translate(${c.x}px,${c.y}px)`;
+  const g = pe.querySelector('.salto-g');
+  if (salta && g) { g.classList.remove('salto'); void g.getBoundingClientRect(); g.classList.add('salto'); }
+  enquadrar();
+}
+// anda casa a casa, para a frente ou para trás
+async function andar(de, para) {
+  for (let p = de; p !== para;) {
+    p += Math.sign(para - p);
+    pecaEm(p, true);
+    await sleep(280 * pausa());
+  }
+}
+$('btnZoom').onclick = () => {
+  perto = !perto;
+  $('btnZoom').textContent = perto ? 'Ver o tabuleiro todo' : 'Ver de perto';
+  $('btnZoom').setAttribute('aria-pressed', perto);
+  enquadrar(); desenharPecas();
+};
+addEventListener('resize', () => { if (POS.length) desenharPecas(); });
 
 // ---------- estado ----------
+const num = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 function atualizar(e) {
   estado = e;
   casas = e.casas;
-  perguntaPos = e.casas_perguntas || perguntaPos;
-  ROTULOS = e.rotulos || ROTULOS;
-  $('sPontos').textContent = e.pontos_vendas;
   $('sJog').textContent = e.disponiveis;
-  $('sBonus').textContent = e.bonus;
+  $('cxJog').classList.toggle('tem', e.disponiveis > 0);
+  $('sCasa').textContent = e.pos;
+  $('sCasas').textContent = 'Casa de ' + e.casas;
   $('sTotal').textContent = e.total;
-  const porJogada = Math.round(e.vendas_por_jogada * (Number(e.ponderador) || 1) * 10) / 10;
-  const vendas = Math.round(porJogada / 2 * 10) / 10;
-  $('regraJogadas').textContent = `Para ti, cada ${String(porJogada).replace('.', ',')} pontos de vendas dão 1 jogada `
-    + `(cerca de ${String(vendas).replace('.', ',')} vendas de TV ou Meo Energia). O valor está ajustado ao teu objetivo, para o jogo ser justo para todos.`;
-  $('regra').textContent = `Estás na casa ${e.pos} de ${e.casas}. Precisas de ${String(porJogada).replace('.', ',')} pontos de vendas por jogada (ajustado ao teu objetivo). Cada jogada dá 1 a 3 pontos de bónus.`;
-  $('casaTxt').textContent = e.pos >= e.casas ? 'Chegaste ao fim.' : `Estás na casa ${e.pos}.`;
+  // quanto falta vender para a próxima jogada (TV e Meo Energia valem 2 pontos)
+  const porJogada = e.vendas_por_jogada * (Number(e.ponderador) || 1);
+  const falta = (Math.floor(e.pontos_vendas / porJogada + 1e-9) + 1) * porJogada - e.pontos_vendas;
+  const v = Math.max(1, Math.ceil(falta / 2 - 1e-9));
+  $('falta').classList.toggle('hide', e.pos >= e.casas);
+  $('faltaTxt').innerHTML = `${v === 1 ? 'Falta-te' : 'Faltam-te'} <b>${v} venda${v === 1 ? '' : 's'}</b> de TV ou Meo Energia para a próxima jogada.`;
+  $('faltaBarra').style.transform = `scaleX(${Math.max(.03, 1 - falta / porJogada)})`;
+  $('regraJogadas').textContent = `Para ti, cada ${num(porJogada)} pontos de vendas dão 1 jogada `
+    + `(cerca de ${num(porJogada / 2)} vendas de TV ou Meo Energia). O valor está ajustado ao teu objetivo, para o jogo ser justo para todos.`;
   pecaEm(e.pos);
-  marcarTipos();
   $('tVendas').innerHTML = Object.entries(e.contagens || {})
     .map(([p, n]) => `<tr><td>${esc(p)}</td><td class="eu">${n}</td></tr>`).join('');
   $('btnDado').disabled = !!e.pendente || e.disponiveis <= 0 || e.pos >= e.casas;
@@ -375,7 +433,7 @@ function atualizar(e) {
     + 'Até lá podes continuar a lançar o dado e a responder às perguntas.';
   // a festa aparece uma vez por pessoa, quando chega ao FIM
   if (e.lugar && localStorage.getItem('festa:' + e.nome) !== '1') {
-    if ($('perg').open) festaPendente = true; else mostrarFesta(e);
+    mostrarFesta(e);
   }
 }
 
@@ -385,7 +443,123 @@ async function recarregar() {
   return e;
 }
 
-// ---------- dado 3D ----------
+// ---------- dado 3D (Three.js) ----------
+// Se o 3D não carregar (sem WebGL ou sem a biblioteca), fica o cubo simples em CSS mais abaixo.
+let D3 = null, d3Pedido = false;
+async function iniciarDado3D() {
+  if (d3Pedido) return;
+  d3Pedido = true;
+  try {
+    const T = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js');
+    const mesa = $('mesa');
+    const ren = new T.WebGLRenderer({ antialias: true, alpha: true });
+    ren.setPixelRatio(Math.min(2, devicePixelRatio));
+    ren.shadowMap.enabled = true;
+    ren.shadowMap.type = T.PCFSoftShadowMap;
+    const cena = new T.Scene(), cam = new T.PerspectiveCamera(30, 2, .1, 50);
+    cam.position.set(0, 4.5, 4); cam.lookAt(0, .62, 0);
+    cena.add(new T.HemisphereLight(0xffffff, 0x3a6bff, 1.5));
+    const sol = new T.DirectionalLight(0xffffff, 2.6);
+    sol.position.set(-2.5, 6, 2.5); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.radius = 5;
+    Object.assign(sol.shadow.camera, { left: -5, right: 5, top: 4, bottom: -4 });
+    cena.add(sol);
+    const chao = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: .45 }));
+    chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
+
+    // cubo de cantos redondos: cada ponto fica à distância R do cubo interior
+    const geo = new T.BoxGeometry(1, 1, 1, 24, 24, 24), p = geo.attributes.position, nn = geo.attributes.normal, R = .17, I = .5 - R;
+    const v = new T.Vector3(), dentro = new T.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      dentro.copy(v).clampScalar(-I, I);
+      v.sub(dentro).normalize();
+      nn.setXYZ(i, v.x, v.y, v.z);
+      p.setXYZ(i, dentro.x + v.x * R, dentro.y + v.y * R, dentro.z + v.z * R);
+    }
+    const dado = new T.Mesh(geo, new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .28, clearcoat: 1, clearcoatRoughness: .12 }));
+    dado.castShadow = true;
+    // pintas: normal de cada face e os dois eixos dela (faces opostas somam 7)
+    const EIXOS = { 1: [0, 1, 0], 6: [0, -1, 0], 2: [0, 0, 1], 5: [0, 0, -1], 3: [1, 0, 0], 4: [-1, 0, 0] };
+    const pinta = new T.CircleGeometry(.085, 28), tinta = new T.MeshStandardMaterial({ color: 0x0b2fb0, roughness: .5 });
+    const Z = new T.Vector3(0, 0, 1);
+    for (const [n, e] of Object.entries(EIXOS)) {
+      const nor = new T.Vector3(...e), q = new T.Quaternion().setFromUnitVectors(Z, nor);
+      for (const k of FACES[n]) {
+        const m = new T.Mesh(pinta, tinta);
+        m.position.set((k % 3 - 1) * .23, (1 - Math.floor(k / 3)) * .23, .502).applyQuaternion(q);
+        m.quaternion.copy(q);
+        dado.add(m);
+      }
+    }
+    cena.add(dado);
+
+    const CIMA = new T.Vector3(0, 1, 0), mat = new T.Matrix4();
+    // altura do centro para o canto mais baixo tocar no chão: o dado nunca atravessa a mesa
+    const apoio = () => { const m = mat.makeRotationFromQuaternion(dado.quaternion).elements; return I * (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9])) + R; };
+    const final = (n) => new T.Quaternion().setFromAxisAngle(CIMA, .55).multiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(...EIXOS[n]), CIMA));
+    const ver = () => ren.render(cena, cam);
+    const ajustar = () => {
+      const w = mesa.clientWidth, h = mesa.clientHeight;
+      if (!w || !h) return;
+      ren.setSize(w, h, false); cam.aspect = w / h;
+      // mesa estreita e alta (computador): afasta, para o dado caber quando rola de lado
+      cam.fov = 2 * Math.atan(Math.tan(Math.PI / 12) * Math.max(1, 1.9 / cam.aspect)) * 180 / Math.PI;
+      cam.updateProjectionMatrix(); ver();
+    };
+    const animar = (passo) => new Promise((fim) => {
+      const t0 = performance.now();
+      requestAnimationFrame(function f(t) {
+        const mais = passo(Math.max(0, t - t0)); ver();
+        if (mais) requestAnimationFrame(f); else fim();
+      });
+    });
+    const eixo = new T.Vector3(), giro = new T.Quaternion();
+    D3 = {
+      // agita no ar até o servidor responder, e depois cai, ressalta e para na face que saiu
+      async lancar(pedido) {
+        let pronto = false;
+        pedido.then(() => { pronto = true; }, () => { pronto = true; });
+        const y0 = dado.position.y, q0 = dado.quaternion.clone(), x0 = dado.position.x;
+        await animar((t) => {
+          const k = Math.min(1, t / 420), s = 1 - (1 - k) ** 3;
+          eixo.set(1, .6, .35).normalize();
+          dado.quaternion.copy(giro.setFromAxisAngle(eixo, t * .011 * s)).multiply(q0);
+          dado.position.set(x0 * (1 - s) + s * (-1.5 + Math.sin(t * .02) * .12), y0 + s * (1.1 + Math.cos(t * .027) * .1), 0);
+          return !(pronto && t > 700);
+        });
+        const r = await pedido.catch((e) => { D3.assentar(1); throw e; });
+        if (!r.ok) { D3.assentar(1); return r; }
+        const qf = final(r.dado), xi = dado.position.x, hi = Math.max(0, dado.position.y - apoio()), dur = 1700, voltas = Math.PI * 5;
+        // começa a queda exatamente com a rotação em que estava no ar
+        const resto = new T.Quaternion().setFromAxisAngle(eixo.set(.25, 0, -1).normalize(), voltas).multiply(qf).invert().premultiply(dado.quaternion.clone());
+        const ROL = eixo.clone(), UM = new T.Quaternion();
+        await animar((t) => {
+          const u = Math.min(1, t / dur), f = (1 - u) ** 2;
+          giro.setFromAxisAngle(ROL, voltas * f);
+          dado.quaternion.copy(UM.clone().slerp(resto, Math.max(0, 1 - u * 5))).multiply(giro).multiply(qf);
+          // queda e três ressaltos cada vez mais baixos
+          const S = [0, .2, .48, .68, .82], A = [0, .8, .3, .1];
+          let h = 0;
+          if (u < S[1]) h = hi * (1 - (u / S[1]) ** 2);
+          else for (let i = 1; i < 4; i++) if (u >= S[i] && u < S[i + 1]) { const w = (u - S[i]) / (S[i + 1] - S[i]); h = A[i] * 4 * w * (1 - w); }
+          dado.position.set(xi * f, h + apoio(), 0);
+          return u < 1;
+        });
+        return r;
+      },
+      assentar(n) { dado.quaternion.copy(final(n)); dado.position.set(0, .5, 0); ver(); },
+    };
+    mesa.appendChild(ren.domElement);
+    ren.domElement.setAttribute('aria-hidden', 'true');
+    ren.domElement.onclick = () => { if (!$('btnDado').disabled) lancarDado(); };
+    mesa.classList.add('tem3d');
+    D3.assentar(1);
+    new ResizeObserver(ajustar).observe(mesa);
+    ajustar();
+  } catch (e) { D3 = null; console.warn('Dado 3D indisponível, fica o cubo simples:', e.message); }
+}
+
+// ---------- dado simples (reserva) ----------
 // posições dos pontos numa grelha 3x3 (0 a 8)
 const FACES = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 // rotação (X, Y) que põe cada face virada para quem vê
@@ -427,20 +601,23 @@ async function lancarDado() {
   aOcupado = true; $('btnDado').disabled = true; msg('');
   try {
     const pedido = rpc('tab_jogar', { p_nome: S.nome, p_pin: S.pin });
-    await baralharDado();
-    const r = await pedido;
-    if (!r.ok) { msg(r.erro, 'erro'); await recarregar(); return; }
-    girarDado(r.dado, 1100 * pausa(), 1);
-    await sleep(1100 * pausa());
-    // anda casa a casa
-    for (let p = r.de + 1; p <= r.para; p++) {
-      pecaEm(p);
-      await sleep(180 * pausa());
+    let r;
+    if (D3 && pausa()) r = await D3.lancar(pedido);
+    else {
+      await baralharDado();
+      r = await pedido;
+      if (r.ok && D3) D3.assentar(r.dado);
+      else if (r.ok) { girarDado(r.dado, 1100 * pausa(), 1); await sleep(1100 * pausa()); }
     }
-    msg(`Saiu ${r.dado}: avanças ${r.dado} casa${r.dado > 1 ? 's' : ''}. Ganhaste ${r.bonus} ponto${r.bonus > 1 ? 's' : ''} de bónus.`, 'ok');
+    if (!r.ok) { msg(r.erro, 'erro'); await recarregar(); return; }
+    await sleep(250 * pausa());
+    await andar(r.de, r.para);
+    const n = r.para - r.de;
+    msg(`Saiu ${r.dado}: ${r.radar ? 'o radar travou-te na casa ' + r.para : n === 1 ? 'avanças 1 casa' : 'avanças ' + n + ' casas'}. `
+      + `Ganhaste ${r.bonus} ponto${r.bonus > 1 ? 's' : ''} de bónus.`, 'ok');
+    await sleep(450 * pausa());
     const e = await recarregar();
-    if (r.pergunta) mostrarPergunta(r.pergunta);
-    else if (r.chegada) msg('Chegaste ao fim do percurso!', 'ok');
+    if (r.chegada) msg('Chegaste ao fim do percurso!', 'ok');
     if (e.ok) carregarRanking();
   } catch (e) {
     msg(e.message, 'erro');
@@ -451,10 +628,18 @@ async function lancarDado() {
 }
 
 // ---------- perguntas ----------
+// a resposta só se reflete no tabuleiro quando a pergunta fecha, para se ver a peça a andar
+let respondida = false, depois = null;
 function mostrarPergunta(p) {
   $('pTexto').textContent = p.texto;
   $('pRegra').textContent = '';
   $('pMsg').textContent = '';
+  $('pExp').classList.add('hide');
+  $('pOpc').classList.remove('feito');
+  $('pFecha').textContent = 'Fechar';
+  const tema = p.tipo && p.tipo !== 'nps_real';
+  $('pTema').classList.toggle('hide', !tema);
+  $('pTema').textContent = tema ? p.tipo : '';
   if (p.tipo === 'nps_real') {
     // pergunta do NPS: a pessoa escreve o valor e a app confirma com o NPS real
     $('pRegra').textContent = 'Escreve o teu NPS deste mês. A app confirma o valor: com 70% ou mais avanças, abaixo recuas. Se a diferença for grande, recuas a dobrar.';
@@ -469,10 +654,12 @@ function mostrarPergunta(p) {
       responder(v);
     };
   } else {
-    $('pOpc').innerHTML = p.opcoes.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('');
+    // ordem ao acaso, para não se decorar a posição; o número enviado é sempre o original
+    const ordem = p.opcoes.map((_, i) => i);
+    for (let i = ordem.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ordem[i], ordem[j]] = [ordem[j], ordem[i]]; }
+    $('pOpc').innerHTML = ordem.map((i) => `<button data-i="${i}">${esc(p.opcoes[i])}</button>`).join('');
     $('pOpc').querySelectorAll('button').forEach((b) => b.onclick = () => responder(+b.dataset.i));
   }
-  $('pFecha').classList.remove('hide');
   if (!$('perg').open) $('perg').showModal();
 }
 
@@ -482,26 +669,53 @@ async function responder(i) {
   $('pOpc').querySelectorAll('button, input').forEach((b) => b.disabled = true);
   try {
     const r = await rpc('tab_responder', { p_nome: S.nome, p_pin: S.pin, p_escolha: i });
-    if (!r.ok) { $('pMsg').textContent = r.erro; $('pMsg').className = 'msg erro'; return; }
+    if (!r.ok) {
+      $('pMsg').textContent = r.erro; $('pMsg').className = 'msg erro';
+      $('pOpc').querySelectorAll('button, input').forEach((b) => b.disabled = false);
+      return;
+    }
     $('pMsg').textContent = r.mensagem;
     $('pMsg').className = 'msg ' + (r.correta ? 'ok' : 'erro');
-    $('pFecha').classList.remove('hide');
-    await recarregar();
-    carregarRanking();
+    if (r.certa != null) {
+      $('pOpc').classList.add('feito');
+      $('pOpc').querySelectorAll('button').forEach((b) => {
+        if (+b.dataset.i === r.certa) b.classList.add('certa');
+        else if (+b.dataset.i === i) b.classList.add('falhada');
+      });
+    }
+    if (r.explicacao) { $('pExp').textContent = r.explicacao; $('pExp').classList.remove('hide'); }
+    $('pFecha').textContent = 'Continuar';
+    $('pFecha').focus();
+    respondida = true;
+    depois = await rpc('tab_estado', { p_nome: S.nome, p_pin: S.pin });
   } catch (e) {
     $('pMsg').textContent = e.message; $('pMsg').className = 'msg erro';
+    if (!respondida) $('pOpc').querySelectorAll('button, input').forEach((b) => b.disabled = false);
   } finally {
     aOcupado = false;
   }
 }
 
-$('pFecha').onclick = () => {
-  $('perg').close();
-  if (festaPendente && estado) { festaPendente = false; mostrarFesta(estado); }
-};
+$('pFecha').onclick = () => $('perg').close();
+// também apanha o fecho com a tecla Esc
+$('perg').addEventListener('close', async () => {
+  if (!respondida) return;
+  respondida = false;
+  const e = depois?.ok ? depois : await rpc('tab_estado', { p_nome: S.nome, p_pin: S.pin }).catch(() => null);
+  depois = null;
+  if (!e?.ok) { msg('Sem ligação. Volta a abrir a página para veres a tua posição.', 'erro'); return; }
+  const de = estado.pos, n = e.pos - de;
+  aOcupado = true;
+  if (n) {
+    msg(`${n > 0 ? 'Avanças' : 'Recuas'} ${Math.abs(n)} casa${Math.abs(n) > 1 ? 's' : ''}.`, n > 0 ? 'ok' : 'erro');
+    await andar(de, e.pos);
+  } else msg('');
+  aOcupado = false;
+  atualizar(e);
+  carregarRanking();
+});
 
 // ---------- festa de chegada ----------
-let festaPendente = false;
 function mostrarFesta(e) {
   localStorage.setItem('festa:' + e.nome, '1');
   $('festaLugar').textContent = e.lugar + '.º lugar';
@@ -547,63 +761,93 @@ function confetes() {
 }
 
 // ---------- ranking ----------
-// cor estável por nome, para cada jogador manter a mesma peça
-const CORES_JOG = ['#22c55e', '#e11d48', '#a855f7', '#eab308', '#06b6d4', '#84cc16', '#f472b6', '#94a3b8'];
-let RANK = [];
-const DESLOC = [[-16, -14], [16, -14], [-16, 14], [16, 14]];
-function corDe(nome) {
-  let h = 0;
-  for (const ch of String(nome)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return CORES_JOG[h % CORES_JOG.length];
-}
+// uma cor diferente para cada lojista, sempre a mesma (pela ordem da lista); laranja é "tu"
+const CORES_JOG = ['#22c55e', '#fb7185', '#c084fc', '#facc15', '#22d3ee', '#a3e635', '#f9a8d4', '#cbd5e1', '#60a5fa', '#2dd4bf', '#d6a77a', '#818cf8'];
+let NOMES = [], RANK = [];
+const corDe = (nome) => nome === S?.nome ? '#fb923c' : CORES_JOG[Math.max(0, NOMES.indexOf(nome)) % CORES_JOG.length];
+// duas letras: "Ana Margarida" -> AM, "Adriana" -> Ad; se houver repetidas, usa a última letra (Adriana -> Aa, Adriano -> Ao)
 function iniciais(nome) {
-  return String(nome).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  const curta = (x) => { const w = String(x).split(/\s+/).filter(Boolean); return w.length > 1 ? w[0][0] + w[1][0] : x.slice(0, 2); };
+  return NOMES.some((x) => x !== nome && curta(x) === curta(nome)) ? nome[0] + nome.slice(-1) : curta(nome);
 }
 function desenharPecas() {
-  const g = $('tab').querySelector('#pecas');
+  const g = $('pecas');
   if (!g) return;
-  const ocupadas = {};
-  g.innerHTML = RANK.filter((x) => x.nome !== S?.nome).map((x) => {
-    const c = POS[x.casa];
+  const r = raio(perto ? 13 : 8.5), casaDe = {};
+  RANK.filter((x) => x.nome !== S?.nome).forEach((x) => (casaDe[x.casa] ||= []).push(x));
+  g.innerHTML = Object.entries(casaDe).map(([casa, lista]) => {
+    const c = POS[casa];
     if (!c) return '';
-    const k = ocupadas[x.casa] || 0;
-    ocupadas[x.casa] = k + 1;
-    const [dx, dy] = DESLOC[k % DESLOC.length];
-    return `<g transform="translate(${c.x + dx},${c.y + dy})"><title>${esc(x.nome)}: casa ${x.casa}</title>`
-      + `<circle r="12" fill="${corDe(x.nome)}" stroke="#ffffff" stroke-width="2.5"/>`
-      + `<text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#0b1a4a" font-family="system-ui,Segoe UI,sans-serif">${esc(iniciais(x.nome))}</text></g>`;
+    // até 3 peças lado a lado; os restantes ficam num "+n" (a lista da corrida mostra todos)
+    const max = +casa === 0 ? 6 : 3, ver = lista.length > max ? lista.slice(0, max - 1) : lista, mais = lista.length - ver.length;
+    const fichas = ver.map((x) => [corDe(x.nome), iniciais(x.nome), `${x.nome}: casa ${casa}`]);
+    if (mais) fichas.push(['#ffffff', '+' + mais, lista.slice(max - 1).map((x) => x.nome).join(', ')]);
+    const passo = r * 1.65, dy = S && +casa === posAtual ? -r * 1.9 : 0, cx = c.x + (+casa === 0 ? 80 : 0);
+    return fichas.map(([cor, t, tit], i) => `<g transform="translate(${cx + (i - (fichas.length - 1) / 2) * passo},${c.y + dy})"><title>${esc(tit)}</title>`
+      + `<circle r="${r}" fill="${cor}" stroke="#0b1a4a" stroke-width="${r * .16}"/>`
+      + `<text y="${r * .36}" text-anchor="middle" font-size="${r * 1.02}" font-weight="800" fill="#0b1a4a">${esc(t)}</text></g>`).join('');
   }).join('');
-  $('legendaPecas').innerHTML = RANK.map((x) => {
-    const eu = x.nome === S?.nome;
-    const cor = eu ? '#f97316' : corDe(x.nome);
-    return `<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${cor};border:1px solid #fff;margin-right:4px"></i>`
-      + `${esc(x.nome)}${eu ? ' (tu)' : ''}: casa ${x.casa}</span>`;
-  }).join('');
+  if (!S) return;
+  // a tua peça: um peão laranja maior, por cima das outras
+  const m = raio(perto ? 15 : 10.5);
+  $('peca').innerHTML = `<circle class="onda" r="${m}" fill="none" stroke="#f97316" stroke-width="${m * .3}"/>`
+    + `<g class="salto-g"><ellipse cy="${m * .75}" rx="${m * .95}" ry="${m * .4}" fill="#000" opacity=".35"/>`
+    + `<path d="M${-m * .85} ${m * .7}Q${-m * .3} ${m * .1} ${-m * .3} ${-m * .5}H${m * .3}Q${m * .3} ${m * .1} ${m * .85} ${m * .7}Q0 ${m * 1.2} ${-m * .85} ${m * .7}Z" fill="url(#gEu)" stroke="#fff" stroke-width="${m * .16}"/>`
+    + `<circle cy="${-m * .95}" r="${m * .68}" fill="url(#gEu)" stroke="#fff" stroke-width="${m * .16}"/></g>`;
+  pecaEm(posAtual);
 }
 
 async function carregarRanking() {
   try {
-    const lista = await rpc('tab_ranking', {});
-    RANK = lista;
+    RANK = await rpc('tab_ranking', {});
     desenharPecas();
-    $('tRank').innerHTML = lista.map((x, i) => `
-      <tr class="${i < 3 ? 'rk-top' : ''}${x.nome === S?.nome ? '' : ''}">
-        <td>${i + 1}</td>
-        <td>${esc(x.nome)}${x.nome === S?.nome ? ' <span class="mut">(tu)</span>' : ''}</td>
-        <td>${x.pontos_vendas}</td><td>${x.bonus}</td><td class="eu">${x.total}</td>
-      </tr>`).join('');
-    $('tPos').innerHTML = lista.map((x) => {
-      const pct = casas ? Math.round((x.casa / casas) * 100) : 0;
-      return `<div style="display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:8px 0">`
-        + `<span>${esc(x.nome)}${x.nome === S?.nome ? ' <span class="mut">(tu)</span>' : ''}</span>`
-        + `<span class="eu">casa ${x.casa} de ${casas}</span>`
-        + `<div style="grid-column:1/-1;height:10px;border-radius:99px;background:#14296e;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--blue2)"></i></div></div>`;
-    }).join('');
-  } catch (e) { /* o ranking não é essencial */ }
+    const eu = RANK.findIndex((x) => x.nome === S?.nome);
+    $('sLugar').textContent = eu < 0 ? '–' : (eu + 1) + '.º';
+    $('tCorrida').innerHTML = RANK.map((x, i) => `<div class="corredor${i < 3 ? ' pod' : ''}${x.nome === S?.nome ? ' eu' : ''}">`
+      + `<span class="lg">${i + 1}.º</span><span class="ini" style="background:${corDe(x.nome)}">${esc(iniciais(x.nome))}</span>`
+      + `<span>${esc(x.nome)}${x.nome === S?.nome ? ' (tu)' : ''}</span>`
+      + `<span>casa ${x.casa} <span class="mut">· ${x.total} pts</span></span>`
+      + `<div class="pista"><i style="width:${Math.round(x.casa / casas * 100)}%;background:${corDe(x.nome)}"></i></div></div>`).join('');
+  } catch (e) { /* a corrida não é essencial */ }
 }
+// ao voltar à página, atualiza as vendas e a corrida
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !S || aOcupado || $('perg').open) return;
+  recarregar().then(carregarRanking).catch(() => {});
+});
 
 // ---------- eventos ----------
 $('btnEntrar').onclick = entrar;
+
+// ---------- login divertido: o botão foge até o nome e o PIN estarem preenchidos ----------
+const loginPronto = () => !!$('nome').value && /^[0-9]{4}$/.test($('pin').value.trim());
+let fuga = 0;
+function atualizarPronto() {
+  const ok = loginPronto();
+  $('login').classList.toggle('pronto', ok);
+  if (ok) { $('btnEntrar').style.transform = ''; $('dicaLogin').textContent = 'Agora sim, podes entrar!'; }
+}
+function fugir(e) {
+  if (loginPronto() || !pausa()) return;   // preenchido, ou "reduzir movimento": não foge
+  if (e && e.type === 'pointerdown') e.preventDefault();
+  fuga++;
+  const lado = fuga % 2 ? 1 : -1;
+  const x = lado * (60 + Math.random() * 60), y = (Math.random() - 0.5) * 50;
+  $('btnEntrar').style.transform = `translate(${x}px, ${y}px)`;
+  $('dicaLogin').textContent = fuga < 3 ? 'Primeiro escolhe o teu nome e escreve o PIN.' : 'Assim não me apanhas! Preenche o PIN primeiro.';
+}
+$('btnEntrar').addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') fugir(e); });
+$('btnEntrar').addEventListener('pointerdown', fugir);
+$('pin').addEventListener('input', atualizarPronto);
+$('nome').addEventListener('change', atualizarPronto);
+
+// celebração curta ao entrar
+async function celebrarEntrada(nome) {
+  $('okNome').textContent = nome === 'Supervisor' ? 'Bem-vindo, Supervisor!' : 'Entraste, ' + nome.split(' ')[0] + '!';
+  $('login').classList.add('sucesso');
+  await sleep(1100 * pausa());
+  $('login').classList.remove('sucesso');
+}
 $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
 $('btnDado').onclick = lancarDado;
 $('btnPerg').onclick = () => { if (estado && estado.pendente) mostrarPergunta(estado.pendente); };
