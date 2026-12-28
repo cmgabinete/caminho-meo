@@ -142,6 +142,7 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .tema{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:99px;background:#3a2c06;color:var(--gold);font-size:13px;font-weight:700}
 /* carta da casa */
 .carta{display:flex;gap:14px;align-items:center;margin:-18px -18px 14px;padding:16px 18px;border-radius:17px 17px 0 0;background:linear-gradient(135deg,#0a2a8a,var(--blue))}
+.carta.armadilha{background:linear-gradient(135deg,#450a0a,#b91c1c)}
 .carta .fig{flex:none;width:64px;height:64px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1}
 .carta .num{display:block;color:#fff;font-size:13px;font-weight:700}
 .carta b{display:block;font-size:21px;line-height:1.2}
@@ -268,7 +269,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
       <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span> Com o NPS em 70% ou mais, as tuas vendas dão mais 25% de pontos. Abaixo de 70%, cada jogada custa mais 25% de pontos; abaixo de 35%, custa mais 50%. Quando o NPS sobe, volta ao normal.</li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor.</li>
-      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa.</li>
+      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. E cuidado: há casas com armadilha, onde falhar te faz recuar logo.</li>
       <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos.</li>
     </ol>
     </details>
@@ -296,7 +297,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
 </dialog>
 
 <dialog id="perg" aria-labelledby="cNome">
-  <div class="carta"><span class="fig" id="cFig" aria-hidden="true"></span><div><span class="num" id="cNum"></span><b id="cNome"></b></div></div>
+  <div class="carta" id="carta"><span class="fig" id="cFig" aria-hidden="true"></span><div><span class="num" id="cNum"></span><b id="cNome"></b></div></div>
   <p class="historia" id="cHist"></p>
   <span class="tema hide" id="pTema"></span>
   <h3 id="pTexto"></h3>
@@ -809,9 +810,12 @@ const CASAS = [
 function mostrarPergunta(p) {
   const pos = estado.pos, [fig, onde, hist] = CASAS[pos - 1] || ['❓', 'na casa ' + pos, ''];
   $('cFig').textContent = fig;
-  $('cNum').textContent = 'Casa ' + pos;
+  $('carta').classList.toggle('armadilha', !!p.armadilha);   // quem diz se há armadilha é o servidor
+  $('cNum').textContent = 'Casa ' + pos + (p.armadilha ? ' · Armadilha!' : '');
   $('cNome').textContent = onde.replace(/^n[ao] /, '');
-  $('cHist').textContent = `Calhaste ${onde}. ${hist} Para passar, ${p.tipo === 'nps_real' ? 'responde a isto' : 'tens de acertar na pergunta'}:`;
+  $('cHist').textContent = `Calhaste ${onde}. ${hist} `
+    + (p.armadilha ? `Há aqui uma armadilha: se falhares, recuas ${p.armadilha} casas. Para escapar, tens de acertar na pergunta:`
+      : p.tipo === 'nps_real' ? 'Para passar, responde a isto:' : 'Para passar, tens de acertar na pergunta:');
   $('pTexto').textContent = p.texto;
   $('pRegra').textContent = '';
   $('pMsg').textContent = '';
