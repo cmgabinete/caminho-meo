@@ -143,6 +143,7 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 /* carta da casa */
 .carta{display:flex;gap:14px;align-items:center;margin:-18px -18px 14px;padding:16px 18px;border-radius:17px 17px 0 0;background:linear-gradient(135deg,#0a2a8a,var(--blue))}
 .carta.armadilha{background:linear-gradient(135deg,#450a0a,#b91c1c)}
+.carta.premio{background:linear-gradient(135deg,#92400e,#d99a00)}
 .carta .fig{flex:none;width:64px;height:64px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1}
 .carta .num{display:block;color:#fff;font-size:13px;font-weight:700}
 .carta b{display:block;font-size:21px;line-height:1.2}
@@ -269,7 +270,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
       <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span> Com o NPS em 70% ou mais, as tuas vendas dão mais 25% de pontos. Abaixo de 70%, cada jogada custa mais 25% de pontos; abaixo de 35%, custa mais 50%. Quando o NPS sobe, volta ao normal.</li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor.</li>
-      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. E cuidado: há casas com armadilha, onde falhar te faz recuar logo.</li>
+      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. No percurso, as casas claras com contorno dourado têm um prémio extra para quem acerta; as escuras com contorno vermelho têm uma armadilha, e falhar aí faz-te recuar logo.</li>
       <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos.</li>
     </ol>
     </details>
@@ -482,6 +483,27 @@ const POS = [];   // coordenadas de cada casa (0 = início, casas = chegada)
 // Casas nas coordenadas medidas na imagem (1527 x 1030). 0 = START, 40 = FIM.
 const CENTROS = [[135,875],[299,865],[397,865],[494,865],[592,865],[690,865],[788,865],[885,865],[983,865],[1081,865],[1179,865],[1276,862],[1363,832],[1417,774],[1424,705],[1383,642],[1303,603],[1207,595],[1109,595],[1011,595],[913,595],[816,595],[718,595],[620,595],[522,595],[425,595],[327,595],[230,588],[149,551],[104,489],[108,420],[159,361],[244,328],[342,325],[440,325],[537,325],[635,325],[733,325],[831,325],[928,325],[1026,325]];
 const IMG_W = 1527, IMG_H = 1030;
+// Casas assinaladas no percurso: [figura, cor]. Têm de ser as mesmas da base de dados (raspadinhas e armadilhas).
+const PREMIOS = { 4: ['🎁', '#ffe08a'], 9: ['⭐', '#a5e8ff'], 14: ['💎', '#ffc2de'], 19: ['🍀', '#d3f59b'], 24: ['👑', '#d9ccff'], 29: ['🎈', '#ffd0ac'], 34: ['🎉', '#a4f3d6'], 39: ['🔔', '#fff3b0'] };
+const ARMADILHAS = { 7: ['🌀', '#27272a'], 16: ['⚡', '#4c1d95'], 22: ['💣', '#7f1d1d'], 26: ['🧊', '#164e63'], 30: ['💀', '#1e1b4b'], 37: ['🔥', '#431407'] };
+// contorno das casas assinaladas que ficam nas curvas
+const CURVAS = {
+  14: [[1351,697],[1468,658],[1487,689],[1495,737],[1359,734],[1357,715]],
+  16: [[1268,549],[1325,555],[1374,574],[1371,587],[1304,656],[1255,643]],
+  29: [[32,461],[167,462],[169,475],[176,492],[175,498],[65,534],[52,532],[38,503]],
+  30: [[66,373],[181,417],[180,424],[170,440],[167,450],[35,446],[42,412],[56,379]],
+};
+function casaAssinalada(n) {
+  const premio = PREMIOS[n], [fig, cor] = premio || ARMADILHAS[n], [x, y] = CENTROS[n];
+  const pts = CURVAS[n] || [[x - 43, y - 50], [x + 43, y - 50], [x + 43, y + 43], [x - 43, y + 43]];
+  // cantos redondos: cada lado acaba 12 unidades antes do canto
+  const ate = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(12, l / 2) / l; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+  const d = pts.map((c, i) => `${i ? 'L' : 'M'}${ate(c, pts.at(i - 1))}Q${c} ${ate(c, pts[(i + 1) % pts.length])}`).join('') + 'Z';
+  const lado = n === 14 || n === 29 || n === 30;   // casas deitadas: número ao lado da figura
+  return `<g><title>Casa ${n}: ${premio ? 'prémio extra' : 'armadilha'}</title><path d="${d}" fill="${cor}" stroke="${premio ? '#f5b301' : '#ff3b3b'}" stroke-width="6"${premio ? '' : ' stroke-dasharray="13 7"'}/>`
+    + `<text x="${x - (lado ? 30 : 0)}" y="${y + (lado ? 10 : -19)}" text-anchor="middle" font-size="29" font-weight="800" fill="${premio ? '#0b1a4a' : '#fff'}">${n}</text>`
+    + `<text x="${x + (lado ? 20 : 0)}" y="${y + (lado ? 17 : 32)}" text-anchor="middle" font-size="48">${fig}</text></g>`;
+}
 let perto = false, posAtual = 0;
 // Peças com o mesmo tamanho no ecrã em qualquer aparelho: raio em píxeis -> unidades da imagem
 // (em ecrãs grandes crescem com o tabuleiro)
@@ -492,6 +514,7 @@ function desenharTabuleiro() {
   $('tab').innerHTML = `<svg viewBox="0 0 ${IMG_W} ${IMG_H}" role="img" aria-label="Tabuleiro com ${casas} casas">`
     + `<defs><radialGradient id="gEu" cx="35%" cy="30%"><stop offset="0" stop-color="#ffd9b8"/><stop offset=".45" stop-color="#f97316"/><stop offset="1" stop-color="#b43c04"/></radialGradient></defs>`
     + `<image href="imagens/tabuleiro-v5.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`
+    + Object.keys({ ...PREMIOS, ...ARMADILHAS }).map((n) => casaAssinalada(+n)).join('')
     + `<g id="pecas"></g><g id="peca" class="peca-svg"></g></svg>`;
   desenharPecas();
 }
@@ -811,10 +834,13 @@ function mostrarPergunta(p) {
   const pos = estado.pos, [fig, onde, hist] = CASAS[pos - 1] || ['❓', 'na casa ' + pos, ''];
   $('cFig').textContent = fig;
   $('carta').classList.toggle('armadilha', !!p.armadilha);   // quem diz se há armadilha é o servidor
-  $('cNum').textContent = 'Casa ' + pos + (p.armadilha ? ' · Armadilha!' : '');
+  const premio = p.tipo !== 'nps_real' && pos in PREMIOS;
+  $('carta').classList.toggle('premio', premio);
+  $('cNum').textContent = 'Casa ' + pos + (p.armadilha ? ' · Armadilha!' : premio ? ' · Prémio extra' : '');
   $('cNome').textContent = onde.replace(/^n[ao] /, '');
   $('cHist').textContent = `Calhaste ${onde}. ${hist} `
     + (p.armadilha ? `Há aqui uma armadilha: se falhares, recuas ${p.armadilha} casas. Para escapar, tens de acertar na pergunta:`
+      : premio ? 'Há aqui um prémio extra. Para o ganhares, tens de acertar na pergunta:'
       : p.tipo === 'nps_real' ? 'Para passar, responde a isto:' : 'Para passar, tens de acertar na pergunta:');
   $('pTexto').textContent = p.texto;
   $('pRegra').textContent = '';
