@@ -231,6 +231,14 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
     <div id="retaAviso" class="radar reta hide" role="status"></div>
   </section>
 
+  <section id="avisosCx" class="card full hide">
+    <h2>Notificações</h2>
+    <p id="avTxt" style="margin:0;font-size:14px;line-height:1.5"></p>
+    <ol id="avPassos" class="hide" style="margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.6"></ol>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button id="btnAvisos" class="hide"></button><button id="btnAvTeste" class="sec hide">Enviar notificação de teste</button></div>
+    <div class="msg" id="avMsg" aria-live="polite"></div>
+  </section>
+
   <section id="sup" class="card full hide">
     <h2>Supervisor: resumo do jogo</h2>
     <p class="mut" id="supLimite"></p>
@@ -377,13 +385,16 @@ function painelSupervisor(r) {
   $('btnReta3').onclick = () => mudar(3);
 }
 
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const PELO_ATALHO = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
+const PASSOS_APPLE = '<li>Toca em <b>Partilhar</b> (quadrado com uma seta para cima). Se não o vires, está no menu <b>•••</b>.</li><li>Escolhe <b>Adicionar ao ecrã principal</b>.</li><li>Toca em <b>Adicionar</b>.</li>';
+
 // Atalho no ecrã principal: pergunta uma vez a cada pessoa, neste aparelho
 function perguntarAtalho(nome) {
-  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;   // já abriu pelo atalho
+  if (PELO_ATALHO) return;   // já abriu pelo atalho
   if ($('perg').open || !$('festa').classList.contains('hide')) return;                   // fica para a próxima entrada
-  const ua = navigator.userAgent, android = /Android/i.test(ua);
-  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (!pedidoAtalho && !android && !apple) return;   // browser de computador que não cria atalhos
+  const android = /Android/i.test(navigator.userAgent);
+  if (!pedidoAtalho && !android && !APPLE) return;   // browser de computador que não cria atalhos
   try { if (localStorage.getItem('atalho:' + nome)) return; localStorage.setItem('atalho:' + nome, '1'); } catch (e) { return; }
   $('atTxt').textContent = 'Abres o jogo com um toque, como uma aplicação.';
   $('atPassos').classList.add('hide');
@@ -400,8 +411,8 @@ function perguntarAtalho(nome) {
     }
     // sem pedido automático (sempre assim no iPhone e no iPad): mostra os passos
     $('atTxt').textContent = 'O teu browser pede que sejas tu a criá-lo:';
-    $('atPassos').innerHTML = apple
-      ? '<li>Toca em <b>Partilhar</b> (quadrado com uma seta para cima). Se não o vires, está no menu <b>•••</b>.</li><li>Escolhe <b>Adicionar ao ecrã principal</b>.</li><li>Toca em <b>Adicionar</b>.</li>'
+    $('atPassos').innerHTML = APPLE
+      ? PASSOS_APPLE
       : '<li>Abre o menu do browser (<b>⋮</b> ou <b>☰</b>).</li><li>Escolhe <b>Adicionar ao ecrã principal</b> ou <b>Instalar aplicação</b>.</li><li>Confirma.</li>';
     $('atPassos').classList.remove('hide');
     $('atSim').classList.add('hide');
@@ -409,6 +420,88 @@ function perguntarAtalho(nome) {
   };
   $('atalho').showModal();
 }
+
+// ---------- notificações com o jogo fechado ----------
+const CHAVE_AVISOS = '__CHAVE_PUBLICA__';   // chave pública; a privada está só no Supabase
+let avSub = null;   // subscrição deste aparelho, quando está ativa para quem entrou
+const avConta = () => SUP || { p_nome: S.nome, p_pin: S.pin };
+function avMsg(t, tipo) { $('avMsg').textContent = t || ''; $('avMsg').className = 'msg ' + (tipo || ''); }
+
+function desenharAvisos() {
+  $('avisosCx').classList.remove('hide');
+  $('avPassos').classList.add('hide');
+  $('btnAvisos').classList.add('hide');
+  $('btnAvTeste').classList.toggle('hide', !avSub || !estado?.teste);
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
+    if (APPLE && !PELO_ATALHO) {
+      $('avTxt').textContent = 'Para saberes quem jogou com o jogo fechado, cria primeiro o atalho. Depois abre o jogo pelo atalho e ativa aqui as notificações.';
+      $('avPassos').innerHTML = PASSOS_APPLE;
+      $('avPassos').classList.remove('hide');
+    } else $('avTxt').textContent = APPLE
+      ? 'Este aparelho precisa da versão 16.4 ou mais recente do sistema. Atualiza-o em Definições > Geral > Atualização de software.'
+      : 'Este browser não recebe notificações. No Android, abre o jogo no Chrome.';
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    $('avTxt').textContent = 'As notificações do jogo estão bloqueadas neste aparelho. Autoriza-as nas definições do ' + (APPLE ? 'aparelho, em Notificações > Caminho MEO,' : 'browser para este site') + ' e volta a entrar.';
+    return;
+  }
+  $('avTxt').textContent = avSub && estado?.teste ? 'Ativas neste aparelho. A conta de demonstração só recebe a notificação de teste.'
+    : avSub ? 'Ativas neste aparelho: recebes um aviso quando alguém joga, mesmo com o jogo fechado.'
+    : 'Recebe um aviso neste aparelho quando alguém joga, mesmo com o jogo fechado.';
+  $('btnAvisos').textContent = avSub ? 'Desativar notificações' : 'Ativar notificações';
+  $('btnAvisos').classList.toggle('sec', !!avSub);
+  $('btnAvisos').classList.remove('hide');
+}
+
+async function subscreverAvisos() {
+  const reg = await navigator.serviceWorker.ready;
+  const chave = Uint8Array.from(atob(CHAVE_AVISOS.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+  const { endpoint, keys } = sub.toJSON();
+  const r = await rpc('tab_push_subscrever', { ...avConta(), p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
+  if (!r.ok) throw new Error(r.erro);
+  avSub = sub;
+  localStorage.setItem('avisos', avConta().p_nome);
+}
+
+// ao entrar: mostra o botão e, se já estavam ativas para esta pessoa, confirma a subscrição
+async function prepararAvisos() {
+  desenharAvisos();
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return;
+  try {
+    await navigator.serviceWorker.register('sw.js');
+    if (Notification.permission === 'granted' && localStorage.getItem('avisos') === avConta().p_nome) {
+      await subscreverAvisos();
+      desenharAvisos();
+    }
+  } catch (e) { /* a pessoa pode ativar outra vez no botão */ }
+}
+
+$('btnAvisos').onclick = async () => {
+  $('btnAvisos').disabled = true;
+  avMsg('');
+  try {
+    if (avSub) {
+      const r = await rpc('tab_push_cancelar', { ...avConta(), p_endpoint: avSub.endpoint });
+      if (!r.ok) throw new Error(r.erro);
+      await avSub.unsubscribe();
+      avSub = null;
+      localStorage.removeItem('avisos');
+    } else if (await Notification.requestPermission() === 'granted') {   // tem de ser o primeiro passo depois do toque
+      await subscreverAvisos();
+      avMsg('Notificações ativadas.', 'ok');
+    }
+  } catch (e) { avMsg('Não foi possível mudar as notificações. ' + e.message, 'erro'); }
+  finally { $('btnAvisos').disabled = false; desenharAvisos(); }
+};
+$('btnAvTeste').onclick = async () => {
+  $('btnAvTeste').disabled = true;
+  try {
+    const r = await rpc('tab_push_teste', { ...avConta(), p_endpoint: avSub.endpoint });
+    if (r.ok) avMsg('Fecha já o jogo: a notificação chega dentro de cerca de 10 segundos.', 'ok'); else avMsg(r.erro, 'erro');
+  } catch (e) { avMsg(e.message, 'erro'); } finally { $('btnAvTeste').disabled = false; }
+};
 
 async function entrar() {
   const nome = $('nome').value, pin = $('pin').value.trim();
@@ -433,6 +526,7 @@ async function entrar() {
       $('regras').open = false;
       desenharTabuleiro();
       perguntarAtalho(nome);
+      prepararAvisos();
       return;
     }
     S = { nome, pin };
@@ -446,6 +540,7 @@ async function entrar() {
     atualizar(r);
     carregarRanking();
     perguntarAtalho(nome);
+    prepararAvisos();
   } catch (e) { $('errLogin').textContent = e.message; }
 }
 
