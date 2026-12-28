@@ -1110,7 +1110,7 @@ function desenharPecas() {
     // empilha atravessado no caminho, para não tapar as casas vizinhas (no START, lado a lado)
     const passo = r * 1.65, minha = S && +casa === posAtual, q = POS[Math.min(POS.length - 1, +casa + 1)], o = POS[Math.max(1, casa - 1)];
     const l = Math.hypot(q.x - o.x, q.y - o.y) || 1, sx = q.x < o.x ? -1 : 1, nx = +casa ? sx * (q.y - o.y) / l : 1, ny = +casa ? -sx * (q.x - o.x) / l : 0;
-    const cx = c.x - (+casa === 0 ? 265 : 0), cy = c.y;   // no START ficam à esquerda do botão
+    const cx = c.x - (+casa === 0 ? 105 + r * 1.2 + (fichas.length - 1) / 2 * passo : 0), cy = c.y;   // no START ficam à esquerda do botão
     const k = (i) => minha && +casa ? r * 1.9 + i * passo : (i - (fichas.length - 1) / 2) * passo;
     return fichas.map(([cor, t, tit], i) => `<g transform="translate(${cx + nx * k(i)},${cy + ny * k(i)})"><title>${esc(tit)}</title>`
       + `<circle r="${r}" fill="${cor}" stroke="#0b1a4a" stroke-width="${r * .16}"/>`
