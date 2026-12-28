@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Caminho MEO</title>
+<meta name="theme-color" content="#0a2a8a">
+<meta name="apple-mobile-web-app-title" content="Caminho MEO">
+<link rel="icon" href="imagens/icone-192.png">
+<link rel="apple-touch-icon" href="imagens/icone-180.png">
+<link rel="manifest" id="manifesto" href="manifest.webmanifest">
+<script>
+// o atalho da demonstração abre na demonstração
+if (new URLSearchParams(location.search).has('demo')) document.getElementById('manifesto').href = 'manifest-demo.webmanifest';
+// Android e PC: o browser avisa que pode criar o atalho; guarda-se para quando a pessoa disser que sim
+var pedidoAtalho = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoAtalho = e; });
+</script>
 <style>
 :root{--blue:#0066ff;--blue2:#00b3ff;--ink:#ffffff;--mut:#9fb8e8;--bg:#03071a;--card:#0b1a4a;--line:#1d3a8a;--gold:#f5b301;--red:#ff5a5a;--ok:#4ade80}
 *{box-sizing:border-box}
@@ -270,6 +282,13 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
   </form>
 </dialog>
 
+<dialog id="atalho" aria-labelledby="atTit">
+  <div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><img src="imagens/icone-192.png" width="56" height="56" alt="" style="border-radius:13px"><h3 id="atTit" style="margin:0">Queres um atalho do jogo no ecrã principal?</h3></div>
+  <p class="mut" id="atTxt" style="margin:0"></p>
+  <ol id="atPassos" class="hide" style="margin:10px 0 0;padding-left:22px;line-height:1.6"></ol>
+  <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button id="atNao" class="sec">Agora não</button><button id="atSim">Criar atalho</button></div>
+</dialog>
+
 <dialog id="perg">
   <span class="tema hide" id="pTema"></span>
   <h3 id="pTexto"></h3>
@@ -358,6 +377,39 @@ function painelSupervisor(r) {
   $('btnReta3').onclick = () => mudar(3);
 }
 
+// Atalho no ecrã principal: pergunta uma vez a cada pessoa, neste aparelho
+function perguntarAtalho(nome) {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;   // já abriu pelo atalho
+  if ($('perg').open || !$('festa').classList.contains('hide')) return;                   // fica para a próxima entrada
+  const ua = navigator.userAgent, android = /Android/i.test(ua);
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!pedidoAtalho && !android && !apple) return;   // browser de computador que não cria atalhos
+  try { if (localStorage.getItem('atalho:' + nome)) return; localStorage.setItem('atalho:' + nome, '1'); } catch (e) { return; }
+  $('atTxt').textContent = 'Abres o jogo com um toque, como uma aplicação.';
+  $('atPassos').classList.add('hide');
+  $('atSim').classList.remove('hide');
+  $('atNao').textContent = 'Agora não';
+  $('atNao').onclick = () => $('atalho').close();
+  $('atSim').onclick = async () => {
+    if (pedidoAtalho) {
+      const p = pedidoAtalho;
+      pedidoAtalho = null;
+      $('atalho').close();
+      try { await p.prompt(); } catch (e) { /* a pessoa pode sempre usar o menu do browser */ }
+      return;
+    }
+    // sem pedido automático (sempre assim no iPhone e no iPad): mostra os passos
+    $('atTxt').textContent = 'O teu browser pede que sejas tu a criá-lo:';
+    $('atPassos').innerHTML = apple
+      ? '<li>Toca em <b>Partilhar</b> (quadrado com uma seta para cima). Se não o vires, está no menu <b>•••</b>.</li><li>Escolhe <b>Adicionar ao ecrã principal</b>.</li><li>Toca em <b>Adicionar</b>.</li>'
+      : '<li>Abre o menu do browser (<b>⋮</b> ou <b>☰</b>).</li><li>Escolhe <b>Adicionar ao ecrã principal</b> ou <b>Instalar aplicação</b>.</li><li>Confirma.</li>';
+    $('atPassos').classList.remove('hide');
+    $('atSim').classList.add('hide');
+    $('atNao').textContent = 'Já percebi';
+  };
+  $('atalho').showModal();
+}
+
 async function entrar() {
   const nome = $('nome').value, pin = $('pin').value.trim();
   $('errLogin').textContent = '';
@@ -380,6 +432,7 @@ async function entrar() {
       RANK = (r.resumo || []).map((x) => ({ nome: x.lojista, casa: x.casa }));
       $('regras').open = false;
       desenharTabuleiro();
+      perguntarAtalho(nome);
       return;
     }
     S = { nome, pin };
@@ -392,6 +445,7 @@ async function entrar() {
     desenharTabuleiro();
     atualizar(r);
     carregarRanking();
+    perguntarAtalho(nome);
   } catch (e) { $('errLogin').textContent = e.message; }
 }
 
@@ -973,6 +1027,7 @@ $('btnReset').onclick = async () => {
     const e = await rpc('tab_reiniciar_teste', { p_nome: S.nome, p_pin: S.pin });
     if (!e.ok) return msg(e.erro, 'erro');
     localStorage.removeItem('festa:' + S.nome);
+    localStorage.removeItem('atalho:' + S.nome);   // para se poder mostrar outra vez a pergunta do atalho
     atualizar(e);
     msg('Demonstração recomeçada.', 'ok');
     carregarRanking();
