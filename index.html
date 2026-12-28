@@ -757,7 +757,7 @@ async function iniciarDado3D() {
       if (!w || !h) return;
       ren.setSize(w, h, false); cam.aspect = w / h;
       // mesa estreita e alta (computador): afasta, para o dado caber quando rola de lado
-      cam.fov = 2 * Math.atan(Math.tan(Math.PI / 12) * Math.max(1, 1.9 / cam.aspect)) * 180 / Math.PI;
+      cam.fov = 2 * Math.atan(Math.tan(Math.PI / 12) / 1.25 * Math.max(1, 1.9 / cam.aspect)) * 180 / Math.PI;
       cam.updateProjectionMatrix(); ver();
     };
     const animar = (passo) => new Promise((fim) => {
@@ -778,7 +778,7 @@ async function iniciarDado3D() {
           const k = Math.min(1, t / 420), s = 1 - (1 - k) ** 3;
           eixo.set(1, .6, .35).normalize();
           dado.quaternion.copy(giro.setFromAxisAngle(eixo, t * .011 * s)).multiply(q0);
-          dado.position.set(x0 * (1 - s) + s * (-1.5 + Math.sin(t * .02) * .12), y0 + s * (1.1 + Math.cos(t * .027) * .1), 0);
+          dado.position.set(x0 * (1 - s) + s * (-1 + Math.sin(t * .02) * .12), y0 + s * (.7 + Math.cos(t * .027) * .1), 0);
           return !(pronto && t > 700);
         });
         const r = await pedido.catch((e) => { D3.assentar(1); throw e; });
@@ -792,7 +792,7 @@ async function iniciarDado3D() {
           giro.setFromAxisAngle(ROL, voltas * f);
           dado.quaternion.copy(UM.clone().slerp(resto, Math.max(0, 1 - u * 5))).multiply(giro).multiply(qf);
           // queda e três ressaltos cada vez mais baixos
-          const S = [0, .2, .48, .68, .82], A = [0, .8, .3, .1];
+          const S = [0, .2, .48, .68, .82], A = [0, .6, .24, .08];
           let h = 0;
           if (u < S[1]) h = hi * (1 - (u / S[1]) ** 2);
           else for (let i = 1; i < 4; i++) if (u >= S[i] && u < S[i + 1]) { const w = (u - S[i]) / (S[i + 1] - S[i]); h = A[i] * 4 * w * (1 - w); }
