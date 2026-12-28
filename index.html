@@ -58,7 +58,7 @@ main{max-width:1000px;margin:auto;padding:12px;display:grid;gap:12px;grid-templa
 .corredor:last-child{border-bottom:0}
 .corredor .lg{font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}
 .corredor.pod .lg{color:var(--gold)}
-.corredor .ini{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#0b1a4a;border:2px solid #fff}
+.corredor .ini,.aviso .ini{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#0b1a4a;border:2px solid #fff}
 .corredor.eu{font-weight:700}
 .corredor .pista{grid-column:3/-1;height:8px;border-radius:99px;background:#14296e;overflow:hidden}
 .corredor .pista i{display:block;height:100%;border-radius:99px}
@@ -132,6 +132,11 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .explica{margin:10px 0 0;padding:12px;border-radius:12px;background:#071540;font-size:15px;line-height:1.45}
 .hide{display:none!important}
 .radar{margin:12px 0 0;padding:14px 16px;border-radius:14px;background:#3b0a0a;border:2px solid #ef4444;color:#fff;font-size:15px;line-height:1.45}
+.radar.reta{background:#0b3a1e;border-color:#22c55e}
+.radar.reta b{color:#86efac}
+.aviso{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));z-index:20;width:min(92vw,440px);display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:#14296e;border:1px solid #3b6cff;color:#fff;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translate(-50%,-180%);visibility:hidden;transition:transform .25s cubic-bezier(.3,0,1,1),visibility 0s .25s}
+.aviso.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,0,0,1)}
+@media(prefers-reduced-motion:reduce){.aviso,.aviso.on{transition:none}}
 .radar b{color:#fca5a5;display:block;font-size:17px;margin-bottom:4px}
 body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-sup #msg, body.modo-sup #peca{display:none!important}
 /* festa de chegada */
@@ -166,7 +171,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
 <main>
   <!-- LOGIN -->
   <section id="login" class="card full login">
-    <img class="capa" src="imagens/tabuleiro-v4.webp" alt="">
+    <img class="capa" src="imagens/tabuleiro-v5.webp" alt="">
     <h2 style="margin:0">Entrar</h2>
     <label for="nome">Lojista</label>
     <select id="nome"></select>
@@ -211,14 +216,19 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
     </div>
     <div class="msg" id="msg" aria-live="polite"></div>
     <div id="radarAviso" class="radar hide" role="status"></div>
+    <div id="npsAviso" class="radar hide" role="status"></div>
+    <div id="bonusAviso" class="radar reta hide" role="status"></div>
+    <div id="retaAviso" class="radar reta hide" role="status"></div>
   </section>
 
   <section id="sup" class="card full hide">
     <h2>Supervisor: resumo do jogo</h2>
     <p class="mut" id="supLimite"></p>
     <p class="mut" id="supPodio"></p>
+    <p class="mut" id="supReta"></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button id="btnReta" class="sec"></button><button id="btnReta3" class="sec">Ligar a triplicar</button></div>
     <div class="rolar"><table>
-      <thead><tr><th>Lojista</th><th>Radar</th><th>Casa</th><th>Pontos</th><th>Ponderador</th><th>Jogadas por fazer</th><th>Jogadas feitas</th><th>Certas</th><th>Prémios</th></tr></thead>
+      <thead><tr><th>Lojista</th><th>Casa</th><th>Pontos</th><th>NPS</th><th>Ponderador</th><th>Jogadas por fazer</th><th>Jogadas feitas</th><th>Certas</th><th>Prémios</th></tr></thead>
       <tbody id="tSup"></tbody>
     </table></div>
   </section>
@@ -240,7 +250,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
     <summary>Como se joga</summary>
     <ol class="passos">
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
-      <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span></li>
+      <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span> Com o NPS em 70% ou mais, as tuas vendas dão mais 25% de pontos. Abaixo de 70%, cada jogada custa mais 25% de pontos; abaixo de 35%, custa mais 50%. Quando o NPS sobe, volta ao normal.</li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor. Cada jogada também dá 1 a 3 pontos de bónus.</li>
       <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Acertar dá uma recompensa; falhar, a partir da segunda vez, dá uma penalização.</li>
       <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos.</li>
@@ -287,6 +297,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
   </div>
 </div>
 
+<div id="aviso" class="aviso" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://nfpjwxezlrunruzqbhjn.supabase.co';
@@ -323,6 +334,32 @@ async function carregarLojistas() {
   } catch (e) { $('errLogin').textContent = e.message; }
 }
 
+let SUP = null;   // { p_nome, p_pin } do Supervisor, só na memória da página
+const vezes = (f) => f === 3 ? 'o triplo' : 'o dobro';
+function painelSupervisor(r) {
+  $('supLimite').textContent = r.limite == null ? 'Limite de prémios: por definir.' : `Raspadinhas: ${r.gasto ?? 0} € já ganhos. Limite para o jogo todo (pódio incluído): ${r.limite} €.`;
+  const po = r.podio || {};
+  $('supPodio').textContent = 'Pódio (' + (po.criterio || '') + '): ' + ((po.podio || []).join(', ') || 'ainda ninguém');
+  const num = (v) => String(v).replace('.', ',');
+  $('tSup').innerHTML = (r.resumo || []).map((x) => `<tr><td><i style="display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:${corDe(x.lojista)}"></i>${esc(x.lojista)}</td><td class="eu">${x.casa}</td><td>${num(x.pontos)}</td><td${x.nps != null && x.nps < 70 ? ' style="color:#fca5a5;font-weight:700"' : ''}>${x.nps == null ? '–' : x.nps + '%'}</td><td>${num(x.ponderador)}</td><td>${x.disponiveis}</td><td>${x.jogadas}</td><td>${x.certas}</td><td>${Number(x.premios_eur).toFixed(2)} €</td></tr>`).join('');
+  const rt = r.reta || {}, desde = Number(String(rt.desde || '').slice(8));
+  $('supReta').textContent = rt.ativa
+    ? `Reta final ligada: as vendas de TV e Meo Energia de ${desde} a 31 de janeiro valem ${vezes(rt.fator)}.`
+    : `Reta final desligada. Se faltar gente no pódio, liga-a e as vendas de ${desde} a 31 de janeiro passam a valer mais. A equipa só vê isto depois de ligares.`;
+  $('btnReta').textContent = rt.ativa ? 'Desligar a reta final' : 'Ligar a dobrar';
+  $('btnReta3').classList.toggle('hide', !!rt.ativa);
+  const mudar = async (fator) => {
+    if (!confirm(fator === 1 ? 'Desligar a reta final? As jogadas extra ainda por fazer desaparecem.' : `Pôr as vendas a valer ${vezes(fator)}? A equipa toda passa a ver o aviso.`)) return;
+    $('btnReta').disabled = $('btnReta3').disabled = true;
+    try {
+      const n = await rpc('tab_reta_final', { ...SUP, p_fator: fator });
+      if (n.ok) painelSupervisor(n); else $('supReta').textContent = n.erro;
+    } catch (x) { $('supReta').textContent = x.message; } finally { $('btnReta').disabled = $('btnReta3').disabled = false; }
+  };
+  $('btnReta').onclick = () => mudar(rt.ativa ? 1 : 2);
+  $('btnReta3').onclick = () => mudar(3);
+}
+
 async function entrar() {
   const nome = $('nome').value, pin = $('pin').value.trim();
   $('errLogin').textContent = '';
@@ -333,18 +370,15 @@ async function entrar() {
     if (r.pin_provisorio) { $('npForm').reset(); $('npErr').textContent = ''; $('novoPin').showModal(); return; }
     await celebrarEntrada(nome);
     if (r.supervisor) {
+      SUP = { p_nome: nome, p_pin: pin };
       $('pin').value = '';
       $('login').classList.add('hide');
       $('sup').classList.remove('hide');
-      $('supLimite').textContent = r.limite == null ? 'Limite de prémios: por definir.' : `Raspadinhas: ${r.gasto ?? 0} € já ganhos. Limite para o jogo todo (pódio incluído): ${r.limite} €.`;
-      const po = r.podio || {};
-      $('supPodio').textContent = 'Pódio (' + (po.criterio || '') + '): ' + ((po.podio || []).join(', ') || 'ainda ninguém');
-      const num = (v) => String(v).replace('.', ',');
-      $('tSup').innerHTML = (r.resumo || []).map((x) => `<tr><td><i style="display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:${corDe(x.lojista)}"></i>${esc(x.lojista)}</td><td>${x.radar ? '<b style="color:#fca5a5">Apanhado</b>' : '–'}</td><td class="eu">${x.casa}</td><td>${x.pontos}</td><td>${num(x.ponderador)}</td><td>${x.disponiveis}</td><td>${x.jogadas}</td><td>${x.certas}</td><td>${Number(x.premios_eur).toFixed(2)} €</td></tr>`).join('');
+      painelSupervisor(r);
       // o jogo: tabuleiro com a peça de cada lojista
       document.body.classList.add('modo-sup');
       $('jogo').classList.remove('hide');
-      casas = r.casas || 30;
+      casas = r.casas || 40;
       RANK = (r.resumo || []).map((x) => ({ nome: x.lojista, casa: x.casa }));
       $('regras').open = false;
       desenharTabuleiro();
@@ -380,12 +414,12 @@ async function guardarPin(e) {
 }
 
 // ---------- tabuleiro ----------
-let casas = 30;
+let casas = 40;
 const POS = [];   // coordenadas de cada casa (0 = início, casas = chegada)
 
-// Tabuleiro sobre a imagem de fundo (imagens/tabuleiro-v4.webp).
-// Casas nas coordenadas medidas na imagem (1527 x 1030). 0 = START, 30 = FIM.
-const CENTROS = [[145, 930], [480, 931], [614, 932], [755, 932], [895, 930], [1033, 928], [1170, 920], [1277, 882], [1332, 821], [1358, 760], [1352, 696], [1273, 645], [1133, 671], [1002, 703], [868, 730], [727, 741], [583, 727], [481, 675], [432, 607], [404, 538], [405, 470], [452, 407], [580, 393], [711, 389], [845, 393], [989, 404], [1133, 409], [1201, 359], [1186, 299], [1153, 242], [1136, 170]];
+// Tabuleiro sobre a imagem de fundo (imagens/tabuleiro-v5.webp).
+// Casas nas coordenadas medidas na imagem (1527 x 1030). 0 = START, 40 = FIM.
+const CENTROS = [[135,875],[299,865],[397,865],[494,865],[592,865],[690,865],[788,865],[885,865],[983,865],[1081,865],[1179,865],[1276,862],[1363,832],[1417,774],[1424,705],[1383,642],[1303,603],[1207,595],[1109,595],[1011,595],[913,595],[816,595],[718,595],[620,595],[522,595],[425,595],[327,595],[230,588],[149,551],[104,489],[108,420],[159,361],[244,328],[342,325],[440,325],[537,325],[635,325],[733,325],[831,325],[928,325],[1026,325]];
 const IMG_W = 1527, IMG_H = 1030;
 let perto = false, posAtual = 0;
 // Peças com o mesmo tamanho no ecrã em qualquer aparelho: raio em píxeis -> unidades da imagem
@@ -396,7 +430,7 @@ function desenharTabuleiro() {
   for (const [x, y] of CENTROS) POS.push({ x, y });
   $('tab').innerHTML = `<svg viewBox="0 0 ${IMG_W} ${IMG_H}" role="img" aria-label="Tabuleiro com ${casas} casas">`
     + `<defs><radialGradient id="gEu" cx="35%" cy="30%"><stop offset="0" stop-color="#ffd9b8"/><stop offset=".45" stop-color="#f97316"/><stop offset="1" stop-color="#b43c04"/></radialGradient></defs>`
-    + `<image href="imagens/tabuleiro-v4.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`
+    + `<image href="imagens/tabuleiro-v5.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`
     + `<g id="pecas"></g><g id="peca" class="peca-svg"></g></svg>`;
   desenharPecas();
 }
@@ -442,16 +476,17 @@ function atualizar(e) {
   $('cxJog').classList.toggle('tem', e.disponiveis > 0);
   $('sCasa').textContent = e.pos;
   $('sCasas').textContent = 'Casa de ' + e.casas;
-  $('sTotal').textContent = e.total;
+  $('sTotal').textContent = num(e.total);
   // quanto falta vender para a próxima jogada (TV e Meo Energia valem 2 pontos)
-  const porJogada = e.vendas_por_jogada * (Number(e.ponderador) || 1);
+  const porJogada = Number(e.custo_jogada) || e.vendas_por_jogada;
+  const porVenda = 2 * (e.reta?.vale ? e.reta.fator : 1) * (e.nps_bonus || 1);
   const falta = (Math.floor(e.pontos_vendas / porJogada + 1e-9) + 1) * porJogada - e.pontos_vendas;
-  const v = Math.max(1, Math.ceil(falta / 2 - 1e-9));
+  const v = Math.max(1, Math.ceil(falta / porVenda - 1e-9));
   $('falta').classList.toggle('hide', e.pos >= e.casas);
   $('faltaTxt').innerHTML = `${v === 1 ? 'Falta-te' : 'Faltam-te'} <b>${v} venda${v === 1 ? '' : 's'}</b> de TV ou Meo Energia para a próxima jogada.`;
   $('faltaBarra').style.transform = `scaleX(${Math.max(.03, 1 - falta / porJogada)})`;
   $('regraJogadas').textContent = `Para ti, cada ${num(porJogada)} pontos de vendas dão 1 jogada `
-    + `(cerca de ${num(porJogada / 2)} vendas de TV ou Meo Energia). O valor está ajustado ao teu objetivo, para o jogo ser justo para todos.`;
+    + `(cerca de ${num(porJogada / 2 / (e.nps_bonus || 1))} vendas de TV ou Meo Energia). O valor está ajustado ao teu objetivo, para o jogo ser justo para todos.`;
   pecaEm(e.pos);
   $('tVendas').innerHTML = Object.entries(e.contagens || {})
     .map(([p, n]) => `<tr><td>${esc(p)}</td><td class="eu">${n}</td></tr>`).join('');
@@ -460,6 +495,12 @@ function atualizar(e) {
   if (e.pendente && !$('perg').open) mostrarPergunta(e.pendente);
   $('btnPodio').classList.toggle('hide', !e.lugar);
   $('btnReset').classList.toggle('hide', !e.teste);
+  $('npsAviso').classList.toggle('hide', !e.nps_agrava);
+  if (e.nps_agrava) $('npsAviso').innerHTML = `<b>NPS em ${e.nps}%</b>Enquanto estiver abaixo de ${e.nps < 35 ? '35% cada jogada custa-te' : '70% cada jogada custa-te'} mais ${e.nps_agrava}% de pontos. Quando o NPS subir, volta ao normal.`;
+  $('bonusAviso').classList.toggle('hide', !e.nps_bonus || e.pos >= e.casas);
+  if (e.nps_bonus) $('bonusAviso').innerHTML = `<b>NPS em ${e.nps}%: mais pontos!</b>Enquanto estiver em 70% ou mais, as tuas vendas dão mais ${Math.round((e.nps_bonus - 1) * 100)}% de pontos.`;
+  $('retaAviso').classList.toggle('hide', !e.reta || e.pos >= e.casas);
+  if (e.reta) $('retaAviso').innerHTML = `<b>Reta final!</b>De ${Number(e.reta.desde.slice(8))} a 31 de janeiro, cada venda de TV ou Meo Energia vale ${vezes(e.reta.fator)}.`;
   // radar de velocidade
   $('radarAviso').classList.toggle('hide', !e.radar);
   if (e.radar) $('radarAviso').innerHTML = '<b>Excesso de velocidade!</b>O Gabinete está sempre atento e apanhou-te em excesso de velocidade. '
@@ -816,8 +857,12 @@ function desenharPecas() {
     const max = +casa === 0 ? 6 : 3, ver = lista.length > max ? lista.slice(0, max - 1) : lista, mais = lista.length - ver.length;
     const fichas = ver.map((x) => [corDe(x.nome), iniciais(x.nome), `${x.nome}: casa ${casa}`]);
     if (mais) fichas.push(['#ffffff', '+' + mais, lista.slice(max - 1).map((x) => x.nome).join(', ')]);
-    const passo = r * 1.65, dy = S && +casa === posAtual ? -r * 1.9 : 0, cx = c.x + (+casa === 0 ? 80 : 0);
-    return fichas.map(([cor, t, tit], i) => `<g transform="translate(${cx + (i - (fichas.length - 1) / 2) * passo},${c.y + dy})"><title>${esc(tit)}</title>`
+    // empilha atravessado no caminho, para não tapar as casas vizinhas (no START, lado a lado)
+    const passo = r * 1.65, minha = S && +casa === posAtual, q = POS[Math.min(POS.length - 1, +casa + 1)], o = POS[Math.max(1, casa - 1)];
+    const l = Math.hypot(q.x - o.x, q.y - o.y) || 1, sx = q.x < o.x ? -1 : 1, nx = +casa ? sx * (q.y - o.y) / l : 1, ny = +casa ? -sx * (q.x - o.x) / l : 0;
+    const cx = c.x + (+casa === 0 ? 80 : 0), cy = c.y - (minha && !+casa ? r * 1.9 : 0);
+    const k = (i) => minha && +casa ? r * 1.9 + i * passo : (i - (fichas.length - 1) / 2) * passo;
+    return fichas.map(([cor, t, tit], i) => `<g transform="translate(${cx + nx * k(i)},${cy + ny * k(i)})"><title>${esc(tit)}</title>`
       + `<circle r="${r}" fill="${cor}" stroke="#0b1a4a" stroke-width="${r * .16}"/>`
       + `<text y="${r * .36}" text-anchor="middle" font-size="${r * 1.02}" font-weight="800" fill="#0b1a4a">${esc(t)}</text></g>`).join('');
   }).join('');
@@ -831,9 +876,45 @@ function desenharPecas() {
   pecaEm(posAtual);
 }
 
+// ---------- avisos: quem jogou e em que casa ficou ----------
+let filaAvisos = [], avisoLigado = false;
+async function mostrarAvisos() {
+  if (avisoLigado) return;
+  avisoLigado = true;
+  while (filaAvisos.length) {
+    $('aviso').innerHTML = filaAvisos.shift();
+    $('aviso').classList.add('on');
+    await sleep(5000);
+    $('aviso').classList.remove('on');
+    await sleep(400);
+  }
+  avisoLigado = false;
+}
+// compara com as casas que este aparelho viu da última vez (também serve para «enquanto estiveste fora»)
+function avisarJogadas(novo) {
+  const eu = S?.nome || 'Supervisor', chave = 'casas:' + eu;
+  let antes = null;
+  try { antes = JSON.parse(localStorage.getItem(chave)); localStorage.setItem(chave, JSON.stringify(Object.fromEntries(novo.map((x) => [x.nome, x.casa])))); } catch (e) { return; }
+  if (!antes) return;
+  const m = novo.filter((x) => x.nome !== eu && x.casa > 0 && x.nome in antes && antes[x.nome] !== x.casa);
+  const ini = (x) => `<span class="ini" style="background:${corDe(x.nome)}">${esc(iniciais(x.nome))}</span>`;
+  const onde = (x) => x.casa >= casas ? 'chegou ao FIM!' : `jogou e está na casa ${x.casa}.`;
+  if (m.length > 3) filaAvisos.push(`<span>Houve novas jogadas: ${m.map((x) => `<b>${esc(x.nome)}</b> (${x.casa >= casas ? 'FIM' : x.casa})`).join(', ')}.</span>`);
+  else m.forEach((x) => filaAvisos.push(`${ini(x)}<span><b>${esc(x.nome)}</b> ${onde(x)}</span>`));
+  mostrarAvisos();
+}
+// com a página aberta, procura jogadas novas a cada 20 segundos
+setInterval(async () => {
+  if (document.hidden || aOcupado || $('perg').open) return;
+  if (S) return carregarRanking();
+  if (!SUP) return;
+  try { RANK = await rpc('tab_ranking', {}); avisarJogadas(RANK); desenharPecas(); } catch (e) { /* tenta outra vez a seguir */ }
+}, 20000);
+
 async function carregarRanking() {
   try {
     RANK = await rpc('tab_ranking', {});
+    avisarJogadas(RANK);
     // a conta de demonstração só se vê a si própria na corrida
     if (estado?.teste) RANK = [...RANK, { nome: S.nome, casa: estado.pos, total: estado.total }].sort((a, b) => b.casa - a.casa || b.total - a.total);
     desenharPecas();
@@ -842,7 +923,7 @@ async function carregarRanking() {
     $('tCorrida').innerHTML = RANK.map((x, i) => `<div class="corredor${i < 3 ? ' pod' : ''}${x.nome === S?.nome ? ' eu' : ''}">`
       + `<span class="lg">${i + 1}.º</span><span class="ini" style="background:${corDe(x.nome)}">${esc(iniciais(x.nome))}</span>`
       + `<span>${esc(x.nome)}${x.nome === S?.nome ? ' (tu)' : ''}</span>`
-      + `<span>casa ${x.casa} <span class="mut">· ${x.total} pts</span></span>`
+      + `<span>casa ${x.casa} <span class="mut">· ${num(x.total)} pts</span></span>`
       + `<div class="pista"><i style="width:${Math.round(x.casa / casas * 100)}%;background:${corDe(x.nome)}"></i></div></div>`).join('');
   } catch (e) { /* a corrida não é essencial */ }
 }
