@@ -140,6 +140,12 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .opcoes.feito button.certa{opacity:1;background:#166534;outline:2px solid var(--ok)}
 .opcoes.feito button.falhada{opacity:1;background:#7f1d1d;outline:2px solid var(--red)}
 .tema{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:99px;background:#3a2c06;color:var(--gold);font-size:13px;font-weight:700}
+/* carta da casa */
+.carta{display:flex;gap:14px;align-items:center;margin:-18px -18px 14px;padding:16px 18px;border-radius:17px 17px 0 0;background:linear-gradient(135deg,#0a2a8a,var(--blue))}
+.carta .fig{flex:none;width:64px;height:64px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1}
+.carta .num{display:block;color:#fff;font-size:13px;font-weight:700}
+.carta b{display:block;font-size:21px;line-height:1.2}
+.historia{margin:0 0 12px;font-size:15px;line-height:1.45}
 .explica{margin:10px 0 0;padding:12px;border-radius:12px;background:#071540;font-size:15px;line-height:1.45}
 .hide{display:none!important}
 .radar{margin:12px 0 0;padding:14px 16px;border-radius:14px;background:#3b0a0a;border:2px solid #ef4444;color:#fff;font-size:15px;line-height:1.45}
@@ -261,8 +267,8 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
     <ol class="passos">
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
       <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span> Com o NPS em 70% ou mais, as tuas vendas dão mais 25% de pontos. Abaixo de 70%, cada jogada custa mais 25% de pontos; abaixo de 35%, custa mais 50%. Quando o NPS sobe, volta ao normal.</li>
-      <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor. Cada jogada também dá 1 a 3 pontos de bónus.</li>
-      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Acertar dá uma recompensa; falhar, a partir da segunda vez, dá uma penalização.</li>
+      <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor.</li>
+      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa.</li>
       <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos.</li>
     </ol>
     </details>
@@ -289,7 +295,9 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
   <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button id="atNao" class="sec">Agora não</button><button id="atSim">Criar atalho</button></div>
 </dialog>
 
-<dialog id="perg">
+<dialog id="perg" aria-labelledby="cNome">
+  <div class="carta"><span class="fig" id="cFig" aria-hidden="true"></span><div><span class="num" id="cNum"></span><b id="cNome"></b></div></div>
+  <p class="historia" id="cHist"></p>
   <span class="tema hide" id="pTema"></span>
   <h3 id="pTexto"></h3>
   <p class="mut" id="pRegra" style="margin:0 0 10px"></p>
@@ -740,8 +748,7 @@ async function lancarDado() {
     await sleep(250 * pausa());
     await andar(r.de, r.para);
     const n = r.para - r.de;
-    msg(`Saiu ${r.dado}: ${r.radar ? 'o radar travou-te na casa ' + r.para : n === 1 ? 'avanças 1 casa' : 'avanças ' + n + ' casas'}. `
-      + `Ganhaste ${r.bonus} ponto${r.bonus > 1 ? 's' : ''} de bónus.`, 'ok');
+    msg(`Saiu ${r.dado}: ${r.radar ? 'o radar travou-te na casa ' + r.para : n === 1 ? 'avanças 1 casa' : 'avanças ' + n + ' casas'}.`, 'ok');
     await sleep(450 * pausa());
     const e = await recarregar();
     if (r.chegada) msg('Chegaste ao fim do percurso!', 'ok');
@@ -757,7 +764,54 @@ async function lancarDado() {
 // ---------- perguntas ----------
 // a resposta só se reflete no tabuleiro quando a pergunta fecha, para se ver a peça a andar
 let respondida = false, depois = null;
+// nome de cada casa (1 a 39): figura, nome com artigo e a história da carta
+const CASAS = [
+  ['📶', 'na Casa do Router', 'As luzes piscam todas ao mesmo tempo.'],
+  ['📺', 'na Sala da MEO TV', 'Alguém sentou-se em cima do comando.'],
+  ['💡', 'na Casa da Lâmpada', 'A MEO Energia deixou a luz acesa à tua espera.'],
+  ['📱', 'na Montra dos Telemóveis', 'Tocam todos ao mesmo tempo e tens de atender.'],
+  ['🧾', 'no Beco da Fatura da Luz', 'Há uma fatura esquecida em cima da mesa.'],
+  ['👻', 'na Casa Sem Wi-Fi', 'Está assombrada: ouve-se alguém a perguntar pela palavra-passe.'],
+  ['🔌', 'na Tomada Misteriosa', 'Ninguém sabe o que está ligado aqui.'],
+  ['🎬', 'no Videoclube', 'O filme está quase a começar e guardaram-te lugar.'],
+  ['🛋️', 'no Sofá do Comando Perdido', 'Já procuraram debaixo de todas as almofadas.'],
+  ['⚡', 'na Central da MEO Energia', 'Sente-se a eletricidade no ar.'],
+  ['📡', 'na Antena do Monte', 'Daqui de cima apanha-se rede em todo o lado.'],
+  ['🎫', 'na Máquina das Senhas', 'Chamaram o teu número.'],
+  ['🧵', 'no Túnel da Fibra', 'Aqui anda tudo à velocidade da luz.'],
+  ['🔋', 'na Estação da Bateria', 'Resta 1% e o carregador ficou em casa.'],
+  ['⏪', 'na Rua das Gravações', 'Podes andar para trás no programa, mas não na pergunta.'],
+  ['🔢', 'no Contador da Luz', 'Os números não param de rodar.'],
+  ['🎧', 'na Linha de Apoio', 'A música de espera acabou: é a tua vez.'],
+  ['💳', 'na Gaveta dos Cartões SIM', 'São tão pequenos que caiu um ao chão.'],
+  ['⚽', 'no Estádio da Sport TV', 'O estádio está cheio e a bola é tua.'],
+  ['🌬️', 'no Moinho da MEO Energia', 'Hoje o vento sopra a teu favor.'],
+  ['🛠️', 'na Carrinha da Instalação', 'O técnico já traz o escadote na mão.'],
+  ['🔐', 'no Cofre do PIN', 'Só abre a quem souber responder.'],
+  ['☀️', 'no Telhado Solar', 'Põe os óculos de sol antes de leres a pergunta.'],
+  ['🎮', 'na Sala dos Jogos Online', 'A tua equipa está à espera e não pode haver falhas de rede.'],
+  ['🌉', 'na Ponte da Portabilidade', 'O número atravessa contigo para o outro lado.'],
+  ['🧊', 'no Frigorífico Gastador', 'Alguém deixou a porta aberta e o contador não perdoa.'],
+  ['📦', 'no Armazém das Boxes', 'Há caixas até ao teto e uma delas é para ti.'],
+  ['🌃', 'na Avenida das Luzes', 'A MEO Energia iluminou a rua toda.'],
+  ['✈️', 'no Aeroporto do Roaming', 'Última chamada para quem ainda não respondeu.'],
+  ['🔦', 'na Casa às Escuras', 'Saltou o disjuntor. Dá luz a esta pergunta.'],
+  ['📰', 'no Canal das Notícias', 'Estás em direto daqui a três segundos.'],
+  ['🌱', 'no Jardim da Energia Verde', 'Aqui até as plantas sabem poupar.'],
+  ['💬', 'na Praça das Mensagens', 'Tens uma mensagem por ler e é uma pergunta.'],
+  ['🍿', 'na Noite de Cinema', 'As pipocas estão prontas, só falta a tua resposta.'],
+  ['🚗', 'no Posto dos Carros Elétricos', 'Carrega baterias: o FIM já não está longe.'],
+  ['🛰️', 'na Estação 5G', 'Aqui é tudo mais rápido, mas lê com calma.'],
+  ['🌡️', 'na Casa do Aquecedor', 'Está quentinho, mas o contador anda a correr.'],
+  ['🤝', 'no Balcão da Loja MEO', 'Entrou um cliente e veio falar contigo.'],
+  ['🏁', 'na Última Tomada', 'Já se vê o FIM daqui. Liga-te bem.'],
+];
 function mostrarPergunta(p) {
+  const pos = estado.pos, [fig, onde, hist] = CASAS[pos - 1] || ['❓', 'na casa ' + pos, ''];
+  $('cFig').textContent = fig;
+  $('cNum').textContent = 'Casa ' + pos;
+  $('cNome').textContent = onde.replace(/^n[ao] /, '');
+  $('cHist').textContent = `Calhaste ${onde}. ${hist} Para passar, ${p.tipo === 'nps_real' ? 'responde a isto' : 'tens de acertar na pergunta'}:`;
   $('pTexto').textContent = p.texto;
   $('pRegra').textContent = '';
   $('pMsg').textContent = '';
