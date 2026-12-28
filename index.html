@@ -131,7 +131,7 @@ th:first-child,td:first-child{text-align:left}
 /* perguntas */
 dialog{background:var(--card);color:#fff;border:1px solid var(--gold);border-radius:18px;padding:18px;max-width:440px;width:calc(100% - 24px);box-shadow:0 10px 40px rgba(0,0,0,.6)}
 dialog::backdrop{background:rgba(3,7,26,.7)}
-dialog[open]{animation:entra .3s cubic-bezier(.2,0,0,1) both}
+dialog[open]{animation:entra .3s cubic-bezier(.2,0,0,1) backwards}
 dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .opcoes{display:grid;gap:8px}
 .opcoes button{background:#14296e;text-align:left}
@@ -148,7 +148,11 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .carta .num{display:block;color:#fff;font-size:13px;font-weight:700}
 .carta b{display:block;font-size:21px;line-height:1.2}
 .historia{margin:0 0 12px;font-size:15px;line-height:1.45}
-.explica{margin:10px 0 0;padding:12px;border-radius:12px;background:#071540;font-size:15px;line-height:1.45}
+.explica{margin:14px 0 0;padding:16px;border-radius:14px;background:#fff4cc;border:3px solid var(--gold);color:#0b1a4a;font-size:20px;font-weight:600;line-height:1.4;animation:entra .4s .15s cubic-bezier(.2,0,0,1) both}
+.explica b{display:block;margin-bottom:6px;font-size:15px;font-weight:800;color:#7a4a00}
+/* festa de resposta certa */
+#perg .msg.acertou{font-size:22px;font-weight:800;line-height:1.3;text-align:center;animation:popVisto .5s cubic-bezier(.2,0,0,1) both}
+#confPerg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .hide{display:none!important}
 .radar{margin:12px 0 0;padding:14px 16px;border-radius:14px;background:#3b0a0a;border:2px solid #ef4444;color:#fff;font-size:15px;line-height:1.45}
 .radar.reta{background:#0b3a1e;border-color:#22c55e}
@@ -313,8 +317,9 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
   <p class="mut" id="pRegra" style="margin:0 0 10px"></p>
   <div class="opcoes" id="pOpc"></div>
   <div class="msg" id="pMsg" aria-live="polite"></div>
-  <p class="explica hide" id="pExp"></p>
+  <div class="explica hide" id="pExp"><b>💡 Para não esquecer</b><span id="pExpTxt"></span></div>
   <div style="margin-top:12px;text-align:right"><button id="pFecha" class="sec">Fechar</button></div>
+  <canvas id="confPerg" class="hide" aria-hidden="true"></canvas>
 </dialog>
 
 <div id="festa" class="festa hide" role="dialog" aria-modal="true" aria-labelledby="festaLugar">
@@ -989,9 +994,14 @@ async function responder(i) {
         else if (+b.dataset.i === i) b.classList.add('falhada');
       });
     }
-    if (r.explicacao) { $('pExp').textContent = r.explicacao; $('pExp').classList.remove('hide'); }
+    if (r.explicacao) { $('pExpTxt').textContent = r.explicacao; $('pExp').classList.remove('hide'); }
     $('pFecha').textContent = 'Continuar';
-    $('pFecha').focus();
+    if (r.correta && r.certa != null) {        // festa curta; a pergunta do NPS não conta
+      $('pMsg').textContent = '🎉 ' + r.mensagem;
+      $('pMsg').classList.add('acertou');
+      confetes($('confPerg'), 2200, () => $('perg').open);
+    }
+    $('pFecha').focus();                       // no fim, para a explicação e o botão ficarem à vista
     respondida = true;
     depois = await rpc('tab_estado', { p_nome: S.nome, p_pin: S.pin });
   } catch (e) {
@@ -1042,9 +1052,10 @@ function mostrarFesta(e) {
 $('festaFecha').onclick = () => $('festa').classList.add('hide');
 $('btnPodio').onclick = () => { if (estado && estado.lugar) mostrarFesta(estado); };
 
-function confetes() {
+function confetes(c = $('confetes'), dura = 4500, aberta = () => !$('festa').classList.contains('hide')) {
   if (!pausa()) return;                       // reduzir movimento: sem confetes
-  const c = $('confetes'), ctx = c.getContext('2d');
+  const ctx = c.getContext('2d');
+  c.classList.remove('hide');
   c.width = innerWidth; c.height = innerHeight;
   const cores = ['#facc15', '#38bdf8', '#f97316', '#22c55e', '#ffffff', '#e11d48'];
   const pecas = Array.from({ length: 180 }, () => ({
@@ -1053,7 +1064,7 @@ function confetes() {
     r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
     w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, cor: cores[Math.floor(Math.random() * cores.length)],
   }));
-  const fim = performance.now() + 4500;
+  const fim = performance.now() + dura;
   (function passo(t) {
     ctx.clearRect(0, 0, c.width, c.height);
     for (const p of pecas) {
@@ -1061,8 +1072,8 @@ function confetes() {
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.cor;
       ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
     }
-    if (t < fim && !$('festa').classList.contains('hide')) requestAnimationFrame(passo);
-    else ctx.clearRect(0, 0, c.width, c.height);
+    if (t < fim && aberta()) requestAnimationFrame(passo);
+    else { ctx.clearRect(0, 0, c.width, c.height); c.classList.add('hide'); }
   })(performance.now());
 }
 
