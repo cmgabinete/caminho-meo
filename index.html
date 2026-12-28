@@ -66,7 +66,6 @@ main{max-width:1000px;margin:auto;padding:12px;display:grid;gap:12px;grid-templa
 .rolar table{min-width:680px}
 summary{cursor:pointer;font-weight:700;font-size:15px;min-height:28px}
 summary:focus-visible,button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
-.capa{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:left 12%;border-radius:12px}
 /* dado */
 .dado-area{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px}
 .mesa{position:relative;width:100%;height:190px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(70% 90% at 50% 62%,#1b4fd0,#0a2070 60%,#071540);display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -103,7 +102,7 @@ th:first-child,td:first-child{text-align:left}
 .eu{font-weight:700}
 .mut{color:var(--mut);font-size:12px}
 /* login */
-.login{max-width:360px;margin:40px auto;display:grid;gap:10px}
+.login{width:100%;max-width:360px;margin:40px auto;display:grid;gap:10px}
 .login .err{color:var(--red);font-size:13px;min-height:18px}
 .login{position:relative;overflow:visible;transition:border-color .3s}
 #btnEntrar{position:relative;background:#1e3a8a;transition:transform .28s cubic-bezier(.2,0,0,1),background-color .25s}
@@ -171,7 +170,6 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
 <main>
   <!-- LOGIN -->
   <section id="login" class="card full login">
-    <img class="capa" src="imagens/tabuleiro-v5.webp" alt="">
     <h2 style="margin:0">Entrar</h2>
     <label for="nome">Lojista</label>
     <select id="nome"></select>
