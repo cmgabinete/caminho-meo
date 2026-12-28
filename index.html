@@ -205,6 +205,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
         <button id="btnDado">Lançar o dado</button>
         <button id="btnPerg" class="hide">Responder à pergunta</button>
         <button id="btnPodio" class="sec hide">Ver pódio</button>
+        <button id="btnReset" class="sec hide">Recomeçar demonstração</button>
       </div>
     </div>
     </div>
@@ -314,6 +315,8 @@ async function rpc(fn, args) {
 async function carregarLojistas() {
   try {
     const nomes = NOMES = await rpc('tab_lojistas_lista', {});
+    // ?demo no endereço: só a conta de demonstração, que não aparece à equipa
+    if (new URLSearchParams(location.search).has('demo')) { $('nome').innerHTML = '<option>Demonstração</option>'; return; }
     // o Supervisor não está na lista de lojistas: entra pela última opção
     $('nome').innerHTML = nomes.map((n) => `<option>${esc(n)}</option>`).join('')
       + '<option disabled>──────────</option><option>Supervisor</option>';
@@ -456,6 +459,7 @@ function atualizar(e) {
   $('btnPerg').classList.toggle('hide', !e.pendente);
   if (e.pendente && !$('perg').open) mostrarPergunta(e.pendente);
   $('btnPodio').classList.toggle('hide', !e.lugar);
+  $('btnReset').classList.toggle('hide', !e.teste);
   // radar de velocidade
   $('radarAviso').classList.toggle('hide', !e.radar);
   if (e.radar) $('radarAviso').innerHTML = '<b>Excesso de velocidade!</b>O Gabinete está sempre atento e apanhou-te em excesso de velocidade. '
@@ -830,6 +834,8 @@ function desenharPecas() {
 async function carregarRanking() {
   try {
     RANK = await rpc('tab_ranking', {});
+    // a conta de demonstração só se vê a si própria na corrida
+    if (estado?.teste) RANK = [...RANK, { nome: S.nome, casa: estado.pos, total: estado.total }].sort((a, b) => b.casa - a.casa || b.total - a.total);
     desenharPecas();
     const eu = RANK.findIndex((x) => x.nome === S?.nome);
     $('sLugar').textContent = eu < 0 ? '–' : (eu + 1) + '.º';
@@ -881,6 +887,18 @@ async function celebrarEntrada(nome) {
 }
 $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
 $('btnDado').onclick = lancarDado;
+$('btnReset').onclick = async () => {
+  if (aOcupado) return;
+  aOcupado = true;
+  try {
+    const e = await rpc('tab_reiniciar_teste', { p_nome: S.nome, p_pin: S.pin });
+    if (!e.ok) return msg(e.erro, 'erro');
+    localStorage.removeItem('festa:' + S.nome);
+    atualizar(e);
+    msg('Demonstração recomeçada.', 'ok');
+    carregarRanking();
+  } catch (x) { msg(x.message, 'erro'); } finally { aOcupado = false; }
+};
 $('btnPerg').onclick = () => { if (estado && estado.pendente) mostrarPergunta(estado.pendente); };
 iniciarCubo();
 girarDado(1, 0, 0);
