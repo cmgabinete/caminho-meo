@@ -579,30 +579,38 @@ async function guardarPin(e) {
 let casas = 40;
 const POS = [];   // coordenadas de cada casa (0 = início, casas = chegada)
 
-// Tabuleiro sobre a imagem de fundo (imagens/tabuleiro-v5.webp).
-// Casas nas coordenadas medidas na imagem (1527 x 1030). 0 = START, 40 = FIM.
-const CENTROS = [[135,875],[299,865],[397,865],[494,865],[592,865],[690,865],[788,865],[885,865],[983,865],[1081,865],[1179,865],[1276,862],[1363,832],[1417,774],[1424,705],[1383,642],[1303,603],[1207,595],[1109,595],[1011,595],[913,595],[816,595],[718,595],[620,595],[522,595],[425,595],[327,595],[230,588],[149,551],[104,489],[108,420],[159,361],[244,328],[342,325],[440,325],[537,325],[635,325],[733,325],[831,325],[928,325],[1026,325]];
-const IMG_W = 1527, IMG_H = 1030;
+// Tabuleiro sobre a imagem de fundo (imagens/tabuleiro-v6.webp).
+// Casas nas coordenadas da imagem (1527 x 1190), com o percurso em forma de raio. 0 = START, 40 = FIM.
+const CENTROS = [[775,74],[722,208],[662,256],[601,304],[541,351],[481,399],[421,447],[361,495],[300,543],[188,609],[210,674],[339,656],[415,656],[492,656],[611,653],[562,758],[534,821],[506,885],[435,1004],[487,1049],[593,961],[651,926],[708,890],[766,854],[823,819],[881,783],[938,747],[996,711],[1053,676],[1111,640],[1168,604],[1302,543],[1283,476],[1137,494],[1071,494],[1004,494],[885,497],[942,390],[974,326],[1006,263],[1038,200]];
+const IMG_W = 1527, IMG_H = 1190;
 // Casas assinaladas no percurso: [figura, cor]. Têm de ser as mesmas da base de dados (raspadinhas e armadilhas).
 const PREMIOS = { 4: ['🎁', '#ffe08a'], 9: ['⭐', '#a5e8ff'], 14: ['💎', '#ffc2de'], 19: ['🍀', '#d3f59b'], 24: ['👑', '#d9ccff'], 29: ['🎈', '#ffd0ac'], 34: ['🎉', '#a4f3d6'], 39: ['🔔', '#fff3b0'] };
 const ARMADILHAS = { 7: ['🌀', '#27272a'], 16: ['⚡', '#4c1d95'], 22: ['💣', '#7f1d1d'], 26: ['🧊', '#164e63'], 30: ['💀', '#1e1b4b'], 37: ['🔥', '#431407'] };
-// contorno das casas assinaladas que ficam nas curvas
-const CURVAS = {
-  14: [[1351,697],[1468,658],[1487,689],[1495,737],[1359,734],[1357,715]],
-  16: [[1268,549],[1325,555],[1374,574],[1371,587],[1304,656],[1255,643]],
-  29: [[32,461],[167,462],[169,475],[176,492],[175,498],[65,534],[52,532],[38,503]],
-  30: [[66,373],[181,417],[180,424],[170,440],[167,450],[35,446],[42,412],[56,379]],
+// casas assinaladas: [contorno, sítio do número, sítio da figura]
+const MARCAS = {
+  4: [[[599,369],[545,412],[483,334],[537,291]],[527,333],[556,370]],
+  7: [[[419,513],[365,556],[302,477],[356,434]],[347,477],[376,514]],
+  9: [[[236,530],[60,670],[65,684],[292,605]],[170,619],[213,596]],
+  14: [[[534,606],[682,606],[623,742],[533,704]],[611,630],[611,677]],
+  16: [[[592,813],[567,870],[476,830],[500,773]],[513,812],[556,831]],
+  19: [[[357,1152],[367,1161],[587,1024],[536,945]],[472,1062],[508,1031]],
+  22: [[[656,863],[707,832],[760,917],[709,948]],[696,870],[721,910]],
+  24: [[[771,792],[822,760],[875,845],[824,877]],[811,799],[836,839]],
+  26: [[[887,720],[937,689],[990,774],[939,805]],[926,727],[951,767]],
+  29: [[[1059,613],[1110,582],[1163,667],[1112,698]],[1099,620],[1124,660]],
+  30: [[[1117,578],[1167,546],[1220,631],[1169,663]],[1156,584],[1181,624]],
+  34: [[[1100,544],[1042,544],[1042,444],[1100,444]],[1071,471],[1071,518]],
+  37: [[[884,395],[912,339],[1001,384],[973,440]],[921,380],[963,401]],
+  39: [[[947,269],[976,212],[1065,257],[1037,314]],[985,253],[1027,274]],
 };
 function casaAssinalada(n) {
-  const premio = PREMIOS[n], [fig, cor] = premio || ARMADILHAS[n], [x, y] = CENTROS[n];
-  const pts = CURVAS[n] || [[x - 43, y - 50], [x + 43, y - 50], [x + 43, y + 43], [x - 43, y + 43]];
+  const premio = PREMIOS[n], [fig, cor] = premio || ARMADILHAS[n], [pts, [nx, ny], [fx, fy]] = MARCAS[n];
   // cantos redondos: cada lado acaba 12 unidades antes do canto
   const ate = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(12, l / 2) / l; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
   const d = pts.map((c, i) => `${i ? 'L' : 'M'}${ate(c, pts.at(i - 1))}Q${c} ${ate(c, pts[(i + 1) % pts.length])}`).join('') + 'Z';
-  const lado = n === 14 || n === 29 || n === 30;   // casas deitadas: número ao lado da figura
   return `<g><title>Casa ${n}: ${premio ? 'prémio extra' : 'armadilha'}</title><path d="${d}" fill="${cor}" stroke="${premio ? '#f5b301' : '#ff3b3b'}" stroke-width="6"${premio ? '' : ' stroke-dasharray="13 7"'}/>`
-    + `<text x="${x - (lado ? 30 : 0)}" y="${y + (lado ? 10 : -19)}" text-anchor="middle" font-size="29" font-weight="800" fill="${premio ? '#0b1a4a' : '#fff'}">${n}</text>`
-    + `<text x="${x + (lado ? 20 : 0)}" y="${y + (lado ? 17 : 32)}" text-anchor="middle" font-size="48">${fig}</text></g>`;
+    + `<text x="${nx}" y="${ny + 10}" text-anchor="middle" font-size="28" font-weight="800" fill="${premio ? '#0b1a4a' : '#fff'}">${n}</text>`
+    + `<text x="${fx}" y="${fy + 14}" text-anchor="middle" font-size="40">${fig}</text></g>`;
 }
 let perto = false, posAtual = 0;
 // Peças com o mesmo tamanho no ecrã em qualquer aparelho: raio em píxeis -> unidades da imagem
@@ -613,7 +621,7 @@ function desenharTabuleiro() {
   for (const [x, y] of CENTROS) POS.push({ x, y });
   $('tab').innerHTML = `<svg viewBox="0 0 ${IMG_W} ${IMG_H}" role="img" aria-label="Tabuleiro com ${casas} casas">`
     + `<defs><radialGradient id="gEu" cx="35%" cy="30%"><stop offset="0" stop-color="#ffd9b8"/><stop offset=".45" stop-color="#f97316"/><stop offset="1" stop-color="#b43c04"/></radialGradient></defs>`
-    + `<image href="imagens/tabuleiro-v5.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`
+    + `<image href="imagens/tabuleiro-v6.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`
     + Object.keys({ ...PREMIOS, ...ARMADILHAS }).map((n) => casaAssinalada(+n)).join('')
     + `<g id="pecas"></g><g id="peca" class="peca-svg"></g></svg>`;
   desenharPecas();
@@ -1102,7 +1110,7 @@ function desenharPecas() {
     // empilha atravessado no caminho, para não tapar as casas vizinhas (no START, lado a lado)
     const passo = r * 1.65, minha = S && +casa === posAtual, q = POS[Math.min(POS.length - 1, +casa + 1)], o = POS[Math.max(1, casa - 1)];
     const l = Math.hypot(q.x - o.x, q.y - o.y) || 1, sx = q.x < o.x ? -1 : 1, nx = +casa ? sx * (q.y - o.y) / l : 1, ny = +casa ? -sx * (q.x - o.x) / l : 0;
-    const cx = c.x + (+casa === 0 ? 80 : 0), cy = c.y - (minha && !+casa ? r * 1.9 : 0);
+    const cx = c.x - (+casa === 0 ? 265 : 0), cy = c.y;   // no START ficam à esquerda do botão
     const k = (i) => minha && +casa ? r * 1.9 + i * passo : (i - (fichas.length - 1) / 2) * passo;
     return fichas.map(([cor, t, tit], i) => `<g transform="translate(${cx + nx * k(i)},${cy + ny * k(i)})"><title>${esc(tit)}</title>`
       + `<circle r="${r}" fill="${cor}" stroke="#0b1a4a" stroke-width="${r * .16}"/>`
