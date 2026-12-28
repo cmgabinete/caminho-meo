@@ -432,7 +432,7 @@ function perguntarAtalho(nome) {
 }
 
 // ---------- notificações com o jogo fechado ----------
-const CHAVE_AVISOS = '__CHAVE_PUBLICA__';   // chave pública; a privada está só no Supabase
+const CHAVE_AVISOS = 'BF00L9ajkTGAyz1gZjzzEiXdpapB0dYT1kwo5DTvx1yw9vYSEJrllwkjcQrhK2vj78w2_kPJfmsRfCb7zkyfRrA';   // chave pública; a privada está só no Supabase
 let avSub = null;   // subscrição deste aparelho, quando está ativa para quem entrou
 const avConta = () => SUP || { p_nome: S.nome, p_pin: S.pin };
 function avMsg(t, tipo) { $('avMsg').textContent = t || ''; $('avMsg').className = 'msg ' + (tipo || ''); }
