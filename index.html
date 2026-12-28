@@ -248,6 +248,19 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
   </section>
 </main>
 
+<dialog id="novoPin" aria-labelledby="npTit">
+  <form id="npForm" class="login" style="margin:0">
+    <h3 id="npTit" style="margin:0">Escolhe o teu PIN</h3>
+    <p class="mut" style="margin:0">O PIN que te deram serve só para a primeira entrada. Escolhe 4 dígitos que só tu saibas.</p>
+    <label for="np1">PIN novo</label>
+    <input id="np1" type="password" inputmode="numeric" autocomplete="off" maxlength="4">
+    <label for="np2">Repete o PIN novo</label>
+    <input id="np2" type="password" inputmode="numeric" autocomplete="off" maxlength="4">
+    <div class="err" id="npErr" aria-live="polite"></div>
+    <button id="npOk">Guardar e entrar</button>
+  </form>
+</dialog>
+
 <dialog id="perg">
   <span class="tema hide" id="pTema"></span>
   <h3 id="pTexto"></h3>
@@ -314,6 +327,7 @@ async function entrar() {
   try {
     const r = await rpc('tab_estado', { p_nome: nome, p_pin: pin });
     if (!r.ok) { $('errLogin').textContent = r.erro; return; }
+    if (r.pin_provisorio) { $('npForm').reset(); $('npErr').textContent = ''; $('novoPin').showModal(); return; }
     await celebrarEntrada(nome);
     if (r.supervisor) {
       $('pin').value = '';
@@ -344,6 +358,22 @@ async function entrar() {
     atualizar(r);
     carregarRanking();
   } catch (e) { $('errLogin').textContent = e.message; }
+}
+
+// primeira entrada: troca o PIN provisório por um próprio e entra logo com ele
+async function guardarPin(e) {
+  e.preventDefault();
+  const novo = $('np1').value.trim(), erro = (t) => { $('npErr').textContent = t; };
+  if (!/^[0-9]{4}$/.test(novo)) return erro('O PIN tem 4 dígitos.');
+  if (novo !== $('np2').value.trim()) return erro('Os dois PIN não são iguais.');
+  $('npOk').disabled = true;
+  try {
+    const r = await rpc('tab_mudar_pin', { p_nome: $('nome').value, p_pin: $('pin').value.trim(), p_novo: novo });
+    if (!r.ok) return erro(r.erro);
+    $('pin').value = novo;
+    $('novoPin').close();
+    await entrar();
+  } catch (x) { erro(x.message); } finally { $('npOk').disabled = false; }
 }
 
 // ---------- tabuleiro ----------
@@ -818,6 +848,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- eventos ----------
 $('btnEntrar').onclick = entrar;
+$('npForm').onsubmit = guardarPin;
 
 // ---------- login divertido: o botão foge até o nome e o PIN estarem preenchidos ----------
 const loginPronto = () => !!$('nome').value && /^[0-9]{4}$/.test($('pin').value.trim());
