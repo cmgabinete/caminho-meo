@@ -48,8 +48,15 @@ main{max-width:1000px;margin:auto;padding:12px;display:grid;gap:12px;grid-templa
 @keyframes salto{50%{transform:translateY(-34px)}}
 .peca-svg .onda{transform-box:fill-box;transform-origin:center;animation:onda 2.4s cubic-bezier(.4,0,.2,1) infinite}
 @keyframes onda{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(2);opacity:0}}
-.sob-tab{display:flex;justify-content:flex-end;margin-top:8px}
+.sob-tab{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .sob-tab button{padding:8px 14px;font-size:14px}
+/* prémios dentro da taça */
+.taca{cursor:pointer;outline:none}
+.taca:focus-visible .pilula{stroke:#fff;stroke-width:8}
+.lista-premios{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lista-premios li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#14296e;font-size:16px;font-weight:700;line-height:1.3}
+.lista-premios .fig{flex:none;font-size:32px;line-height:1}
+.lista-premios small{display:block;color:var(--gold);font-size:14px}
 @media(max-width:600px){
   header{padding:12px 16px}
   #jogo{padding:12px 0}
@@ -221,7 +228,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
     <div class="campo">
     <div>
       <div class="tab" id="tab"></div>
-      <div class="sob-tab"><button id="btnZoom" class="sec" aria-pressed="false">Ver de perto</button></div>
+      <div class="sob-tab"><button id="btnPremios" class="sec">Ver os prémios</button><button id="btnZoom" class="sec" aria-pressed="false">Ver de perto</button></div>
     </div>
 
     <div class="dado-area">
@@ -283,7 +290,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
       <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span> Com o NPS em 70% ou mais, as tuas vendas dão mais 25% de pontos. Abaixo de 70%, cada jogada custa mais 25% de pontos; abaixo de 35%, custa mais 50%. Quando o NPS sobe, volta ao normal.</li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor.</li>
       <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. No percurso, as casas claras com contorno dourado têm um prémio extra para quem acerta; as escuras com contorno vermelho têm uma armadilha, e falhar aí faz-te recuar logo.</li>
-      <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos.</li>
+      <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos. Toca na taça do tabuleiro para veres os prémios.</li>
     </ol>
     </details>
   </section>
@@ -320,6 +327,17 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
   <div class="explica hide" id="pExp"><b>💡 Para não esquecer</b><span id="pExpTxt"></span></div>
   <div style="margin-top:12px;text-align:right"><button id="pFecha" class="sec">Fechar</button></div>
   <canvas id="confPerg" class="hide" aria-hidden="true"></canvas>
+</dialog>
+
+<dialog id="premios" aria-labelledby="prTit">
+  <h3 id="prTit" style="font-size:22px">🏆 Prémios do pódio</h3>
+  <ul class="lista-premios">
+    <li><span class="fig" aria-hidden="true">🎁</span><span><small>1.º lugar</small>Presente Odisseias, até 20 €</span></li>
+    <li><span class="fig" aria-hidden="true">🍷</span><span><small>2.º lugar</small>Voucher Zara ou garrafa de vinho, até 15 €</span></li>
+    <li><span class="fig" aria-hidden="true">🍫</span><span><small>3.º lugar</small>Caixa de chocolates ou de café, até 5 €</span></li>
+  </ul>
+  <p style="margin:14px 0 0;font-size:15px;line-height:1.45"><b style="color:var(--gold)">E há raspadinhas pelo caminho!</b> Não dizemos em que casas saem. Só ganha quem acerta na pergunta, enquanto houver.</p>
+  <div style="margin-top:14px;text-align:right"><button id="prFecha">Fechar</button></div>
 </dialog>
 
 <div id="festa" class="festa hide" role="dialog" aria-modal="true" aria-labelledby="festaLugar">
@@ -603,6 +621,17 @@ function casaAssinalada(n) {
     + `<text x="${x - (lado ? 30 : 0)}" y="${y + (lado ? 10 : -19)}" text-anchor="middle" font-size="29" font-weight="800" fill="${premio ? '#0b1a4a' : '#fff'}">${n}</text>`
     + `<text x="${x + (lado ? 20 : 0)}" y="${y + (lado ? 17 : 32)}" text-anchor="middle" font-size="48">${fig}</text></g>`;
 }
+// Taça da imagem: os prémios espreitam por cima da borda e um toque abre a lista
+const TACA = '<g id="taca" class="taca" role="button" tabindex="0" aria-label="Ver os prémios"><title>Ver os prémios</title>'
+  + '<clipPath id="bocaTaca"><path d="M1200 -20H1470V103H1442A107 43 0 0 1 1228 103H1200Z"/></clipPath>'
+  + '<rect x="1150" y="0" width="370" height="535" fill="transparent"/>'
+  + '<g clip-path="url(#bocaTaca)" text-anchor="middle" font-size="88"><text transform="translate(1278 116) rotate(-14)">🍷</text><text transform="translate(1394 116) rotate(14)">🍫</text><text x="1336" y="122" font-size="100">🎁</text></g>'
+  + '<rect class="pilula" x="1206" y="456" width="262" height="72" rx="36" fill="#f5b301"/><text x="1337" y="507" text-anchor="middle" font-size="46" font-weight="800" fill="#0b1a4a">Prémios</text></g>';
+const verPremios = () => $('premios').showModal();
+$('btnPremios').onclick = verPremios;
+$('prFecha').onclick = () => $('premios').close();
+$('tab').addEventListener('click', (e) => { if (e.target.closest('#taca')) verPremios(); });
+$('tab').addEventListener('keydown', (e) => { if (e.target.closest('#taca') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); verPremios(); } });
 let perto = false, posAtual = 0;
 // Peças com o mesmo tamanho no ecrã em qualquer aparelho: raio em píxeis -> unidades da imagem
 // (em ecrãs grandes crescem com o tabuleiro)
@@ -610,10 +639,11 @@ const raio = (px) => Math.max(px * (perto ? .5 : 1) * IMG_W / Math.max(1, $('tab
 function desenharTabuleiro() {
   POS.length = 0;
   for (const [x, y] of CENTROS) POS.push({ x, y });
-  $('tab').innerHTML = `<svg viewBox="0 0 ${IMG_W} ${IMG_H}" role="img" aria-label="Tabuleiro com ${casas} casas">`
+  $('tab').innerHTML = `<svg viewBox="0 0 ${IMG_W} ${IMG_H}" role="group" aria-label="Tabuleiro com ${casas} casas">`
     + `<defs><radialGradient id="gEu" cx="35%" cy="30%"><stop offset="0" stop-color="#ffd9b8"/><stop offset=".45" stop-color="#f97316"/><stop offset="1" stop-color="#b43c04"/></radialGradient></defs>`
     + `<image href="imagens/tabuleiro-v5.webp" x="0" y="0" width="${IMG_W}" height="${IMG_H}" preserveAspectRatio="none"/>`
     + Object.keys({ ...PREMIOS, ...ARMADILHAS }).map((n) => casaAssinalada(+n)).join('')
+    + TACA
     + `<g id="pecas"></g><g id="peca" class="peca-svg"></g></svg>`;
   desenharPecas();
 }
