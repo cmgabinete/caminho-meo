@@ -297,7 +297,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
       <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span> Com o NPS em 70% ou mais, as tuas vendas dão mais 25% de pontos. Abaixo de 70%, cada jogada custa mais 25% de pontos; abaixo de 35%, custa mais 50%. Quando o NPS sobe, volta ao normal.</li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor.</li>
-      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. No percurso, as casas claras com contorno dourado têm um prémio extra para quem acerta; as escuras com contorno vermelho têm uma armadilha, com uma pergunta mais difícil. Se falhares aí, tens 2 horas de loja aberta (das 10h às 22h) para vender 1 TV ou Meo Energia. Se a gestão confirmar a venda, não recuas.</li>
+      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. No percurso, as casas claras com contorno dourado têm um prémio extra para quem acerta; as escuras com contorno vermelho têm uma armadilha, e falhar aí faz-te recuar.</li>
       <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos. Toca na taça do tabuleiro para veres os prémios.</li>
     </ol>
     </details>
@@ -757,7 +757,7 @@ function atualizar(e) {
   const des = e.desafios || [];
   $('desafioAviso').classList.toggle('hide', !des.length);
   $('desafioAviso').innerHTML = des.map((d) => `<b>Desafio da casa ${d.casa}</b>` + (d.acabou ? 'O prazo acabou. A gestão vai dizer se cumpriste.'
-    : `Vende 1 TV ou Meo Energia até ${quando(d.prazo)}. Se a gestão confirmar a venda, não recuas. Se não, recuas ${d.recuo} casas.`)).join('<br>')
+    : `Para não recuares ${d.recuo} casas, faz 1 TV ou Meo Energia até ${quando(d.prazo)}. A gestão confirma no fim.`)).join('<br>')
     + (e.espera ? '<br>Estás quase no FIM: só voltas a lançar o dado depois da resposta da gestão.' : '');
   // radar de velocidade
   $('radarAviso').classList.toggle('hide', !e.radar);
@@ -1013,7 +1013,7 @@ function mostrarPergunta(p) {
   $('cNum').textContent = 'Casa ' + pos + (p.armadilha ? ' · Armadilha!' : premio ? ' · Prémio extra' : '');
   $('cNome').textContent = onde.replace(/^n[ao] /, '');
   $('cHist').textContent = `Calhaste ${onde}. ${hist} `
-    + (p.armadilha ? `Há aqui uma armadilha e a pergunta é das difíceis. Se falhares, tens 2 horas para vender 1 TV ou Meo Energia, ou recuas ${p.armadilha} casas:`
+    + (p.armadilha ? `Há aqui uma armadilha: se falhares, recuas ${p.armadilha} casas. Para escapar, tens de acertar na pergunta:`
       : premio ? 'Há aqui um prémio extra. Para o ganhares, tens de acertar na pergunta:'
       : p.tipo === 'nps_real' ? 'Para passar, responde a isto:' : 'Para passar, tens de acertar na pergunta:');
   $('pTexto').textContent = p.texto;
