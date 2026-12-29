@@ -756,9 +756,9 @@ function atualizar(e) {
   // desafio de venda depois de falhar numa armadilha
   const des = e.desafios || [];
   $('desafioAviso').classList.toggle('hide', !des.length);
-  $('desafioAviso').innerHTML = des.map((d) => `<b>Desafio da casa ${d.casa}</b>` + (d.acabou ? 'O prazo acabou. A gestão vai dizer se cumpriste.'
-    : `Para não recuares ${d.recuo} casas, faz 1 TV ou Meo Energia até ${quando(d.prazo)}. A gestão confirma no fim.`)).join('<br>')
-    + (e.espera ? '<br>Estás quase no FIM: só voltas a lançar o dado depois da resposta da gestão.' : '');
+  $('desafioAviso').innerHTML = des.map((d) => `<b>Desafio da casa ${d.casa}</b>` + (d.acabou ? 'O tempo acabou. Falta confirmar a tua venda.'
+    : `Para não recuares ${d.recuo} casas, faz 1 TV ou Meo Energia até ${quando(d.prazo)}. Apressa-te, o relógio está a contar!`)).join('<br>')
+    + (e.espera ? '<br>Estás quase no FIM: só voltas a lançar o dado quando este desafio estiver fechado.' : '');
   // radar de velocidade
   $('radarAviso').classList.toggle('hide', !e.radar);
   if (e.radar) $('radarAviso').innerHTML = '<b>Excesso de velocidade!</b>O Gabinete está sempre atento e apanhou-te em excesso de velocidade. '
@@ -1229,7 +1229,7 @@ setInterval(async () => {
       const e = await recarregar().catch(() => null);
       if (e?.ok && e.desafios.length < antes.desafios.length) {
         const n = antes.pos - e.pos;
-        msg(n > 0 ? `A gestão não confirmou a venda: recuas ${n} casas.` : 'Desafio resolvido: não recuas.', n > 0 ? 'erro' : 'ok');
+        msg(n > 0 ? `Desafio não cumprido: recuas ${n} casas.` : 'Desafio resolvido: não recuas.', n > 0 ? 'erro' : 'ok');
       }
     }
     return carregarRanking();
