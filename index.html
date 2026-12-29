@@ -462,8 +462,7 @@ function desenharAvisos() {
     return;
   }
   $('avTxt').textContent = avSub && estado?.teste ? 'Ativas neste aparelho. A conta de demonstração só recebe a notificação de teste.'
-    : avSub ? 'Ativas neste aparelho: recebes um aviso quando alguém joga, mesmo com o jogo fechado.'
-    : 'Recebe um aviso neste aparelho quando alguém joga, mesmo com o jogo fechado.';
+    : (avSub ? 'Ativas neste aparelho: recebes' : 'Recebe') + ' um aviso quando alguém joga' + (SUP ? '' : ' e quando já tens pontos para lançar o dado') + ', mesmo com o jogo fechado.';
   $('btnAvisos').textContent = avSub ? 'Desativar notificações' : 'Ativar notificações';
   $('btnAvisos').classList.toggle('sec', !!avSub);
   $('btnAvisos').classList.remove('hide');
