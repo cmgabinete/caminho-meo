@@ -164,6 +164,11 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .radar{margin:12px 0 0;padding:14px 16px;border-radius:14px;background:#3b0a0a;border:2px solid #ef4444;color:#fff;font-size:15px;line-height:1.45}
 .radar.reta{background:#0b3a1e;border-color:#22c55e}
 .radar.reta b{color:#86efac}
+.radar.desafio{background:#3a2c06;border-color:var(--gold)}
+.radar.desafio b{color:#ffe08a}
+.desafio-sup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:14px 16px;border-radius:14px;background:#3a2c06;border:2px solid var(--gold);font-size:15px;line-height:1.45}
+.desafio-sup p{margin:0;flex:1 1 260px}
+.desafio-sup b{color:#ffe08a}
 .aviso{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));z-index:20;width:min(92vw,440px);display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:#14296e;border:1px solid #3b6cff;color:#fff;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translate(-50%,-180%);visibility:hidden;transition:transform .25s cubic-bezier(.3,0,1,1),visibility 0s .25s}
 .aviso.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,0,0,1)}
 @media(prefers-reduced-motion:reduce){.aviso,.aviso.on{transition:none}}
@@ -244,6 +249,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
     </div>
     </div>
     <div class="msg" id="msg" aria-live="polite"></div>
+    <div id="desafioAviso" class="radar desafio hide" role="status"></div>
     <div id="radarAviso" class="radar hide" role="status"></div>
     <div id="npsAviso" class="radar hide" role="status"></div>
     <div id="bonusAviso" class="radar reta hide" role="status"></div>
@@ -260,6 +266,8 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
 
   <section id="sup" class="card full hide">
     <h2>Supervisor: resumo do jogo</h2>
+    <div id="supDesafios" aria-live="polite"></div>
+    <div class="msg erro hide" id="supDesErro"></div>
     <p class="mut" id="supLimite"></p>
     <p class="mut" id="supPodio"></p>
     <p class="mut" id="supReta"></p>
@@ -289,7 +297,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
       <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span> Com o NPS em 70% ou mais, as tuas vendas dão mais 25% de pontos. Abaixo de 70%, cada jogada custa mais 25% de pontos; abaixo de 35%, custa mais 50%. Quando o NPS sobe, volta ao normal.</li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor.</li>
-      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. No percurso, as casas claras com contorno dourado têm um prémio extra para quem acerta; as escuras com contorno vermelho têm uma armadilha, e falhar aí faz-te recuar logo.</li>
+      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. No percurso, as casas claras com contorno dourado têm um prémio extra para quem acerta; as escuras com contorno vermelho têm uma armadilha, com uma pergunta mais difícil. Se falhares aí, tens 2 horas de loja aberta (das 10h às 22h) para vender 1 TV ou Meo Energia. Se a gestão confirmar a venda, não recuas.</li>
       <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos. Toca na taça do tabuleiro para veres os prémios.</li>
     </ol>
     </details>
@@ -393,8 +401,39 @@ async function carregarLojistas() {
 }
 
 let SUP = null;   // { p_nome, p_pin } do Supervisor, só na memória da página
+// ---------- desafios de venda das armadilhas ----------
+const HORA = { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' };
+const diaDe = (d) => new Date(d).toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon' });
+function quando(d) {
+  const h = 'às ' + new Date(d).toLocaleTimeString('pt-PT', HORA).replace(':', 'h');
+  return diaDe(d) === diaDe(Date.now()) ? h : diaDe(d) === diaDe(Date.now() + 864e5) ? 'amanhã ' + h : 'dia ' + diaDe(d).slice(0, 5) + ' ' + h;
+}
+// a gestão responde se a pessoa cumpriu; «Não cumpriu» só aparece depois do prazo
+function desenharDesafios(lista) {
+  $('supDesafios').innerHTML = (lista || []).map((d) => `<div class="desafio-sup"><p><b>${esc(d.lojista)}</b> falhou na armadilha da casa ${d.casa} (${quando(d.criado)}). `
+    + (d.acabou ? 'O prazo acabou. Vendeu 1 TV ou Meo Energia?' : `Tem até ${quando(d.prazo)} para vender 1 TV ou Meo Energia.`)
+    + `<br><span class="mut">Vendas registadas na app desde então: ${d.vendas}. Se não cumpriu, recua ${d.recuo} casas.</span></p>`
+    + `<button data-id="${d.id}" data-ok="1">Cumpriu</button>${d.acabou ? `<button class="sec" data-id="${d.id}">Não cumpriu</button>` : ''}</div>`).join('');
+}
+$('supDesafios').onclick = async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const cumpriu = !!b.dataset.ok;
+  if (!confirm(cumpriu ? 'Confirmar que cumpriu? A pessoa não recua.' : 'Confirmar que não cumpriu? A pessoa recua já.')) return;
+  $('supDesafios').querySelectorAll('button').forEach((x) => { x.disabled = true; });
+  let erro = '';
+  try {
+    const r = await rpc('tab_validar_desafio', { ...SUP, p_id: +b.dataset.id, p_cumpriu: cumpriu });
+    if (r.ok) painelSupervisor(r); else erro = r.erro;
+  } catch (x) { erro = x.message; }
+  $('supDesErro').textContent = erro;
+  $('supDesErro').classList.toggle('hide', !erro);
+  $('supDesafios').querySelectorAll('button').forEach((x) => { x.disabled = false; });
+};
+
 const vezes = (f) => f === 3 ? 'o triplo' : 'o dobro';
 function painelSupervisor(r) {
+  desenharDesafios(r.desafios);
   $('supLimite').textContent = r.limite == null ? 'Limite de prémios: por definir.' : `Raspadinhas: ${r.gasto ?? 0} € já ganhos. Limite para o jogo todo (pódio incluído): ${r.limite} €.`;
   const po = r.podio || {};
   $('supPodio').textContent = 'Pódio (' + (po.criterio || '') + '): ' + ((po.podio || []).join(', ') || 'ainda ninguém');
@@ -480,7 +519,7 @@ function desenharAvisos() {
     return;
   }
   $('avTxt').textContent = avSub && estado?.teste ? 'Ativas neste aparelho. A conta de demonstração só recebe a notificação de teste.'
-    : (avSub ? 'Ativas neste aparelho: recebes' : 'Recebe') + ' um aviso quando alguém joga' + (SUP ? '' : ' e quando já tens pontos para lançar o dado') + ', mesmo com o jogo fechado.';
+    : (avSub ? 'Ativas neste aparelho: recebes' : 'Recebe') + ' um aviso quando alguém joga' + (SUP ? ' e quando acaba o prazo de um desafio de venda' : ' e quando já tens pontos para lançar o dado') + ', mesmo com o jogo fechado.';
   $('btnAvisos').textContent = avSub ? 'Desativar notificações' : 'Ativar notificações';
   $('btnAvisos').classList.toggle('sec', !!avSub);
   $('btnAvisos').classList.remove('hide');
@@ -703,7 +742,7 @@ function atualizar(e) {
   pecaEm(e.pos);
   $('tVendas').innerHTML = Object.entries(e.contagens || {})
     .map(([p, n]) => `<tr><td>${esc(p)}</td><td class="eu">${n}</td></tr>`).join('');
-  $('btnDado').disabled = !!e.pendente || e.disponiveis <= 0 || e.pos >= e.casas;
+  $('btnDado').disabled = !!e.pendente || !!e.espera || e.disponiveis <= 0 || e.pos >= e.casas;
   $('btnPerg').classList.toggle('hide', !e.pendente);
   if (e.pendente && !$('perg').open) mostrarPergunta(e.pendente);
   $('btnPodio').classList.toggle('hide', !e.lugar);
@@ -714,6 +753,12 @@ function atualizar(e) {
   if (e.nps_bonus) $('bonusAviso').innerHTML = `<b>NPS em ${e.nps}%: mais pontos!</b>Enquanto estiver em 70% ou mais, as tuas vendas dão mais ${Math.round((e.nps_bonus - 1) * 100)}% de pontos.`;
   $('retaAviso').classList.toggle('hide', !e.reta || e.pos >= e.casas);
   if (e.reta) $('retaAviso').innerHTML = `<b>Reta final!</b>De ${Number(e.reta.desde.slice(8))} a 31 de janeiro, cada venda de TV ou Meo Energia vale ${vezes(e.reta.fator)}.`;
+  // desafio de venda depois de falhar numa armadilha
+  const des = e.desafios || [];
+  $('desafioAviso').classList.toggle('hide', !des.length);
+  $('desafioAviso').innerHTML = des.map((d) => `<b>Desafio da casa ${d.casa}</b>` + (d.acabou ? 'O prazo acabou. A gestão vai dizer se cumpriste.'
+    : `Vende 1 TV ou Meo Energia até ${quando(d.prazo)}. Se a gestão confirmar a venda, não recuas. Se não, recuas ${d.recuo} casas.`)).join('<br>')
+    + (e.espera ? '<br>Estás quase no FIM: só voltas a lançar o dado depois da resposta da gestão.' : '');
   // radar de velocidade
   $('radarAviso').classList.toggle('hide', !e.radar);
   if (e.radar) $('radarAviso').innerHTML = '<b>Excesso de velocidade!</b>O Gabinete está sempre atento e apanhou-te em excesso de velocidade. '
@@ -910,7 +955,7 @@ async function lancarDado() {
     msg(e.message, 'erro');
   } finally {
     aOcupado = false;
-    if (estado) $('btnDado').disabled = !!estado.pendente || estado.disponiveis <= 0 || estado.pos >= estado.casas;
+    if (estado) $('btnDado').disabled = !!estado.pendente || !!estado.espera || estado.disponiveis <= 0 || estado.pos >= estado.casas;
   }
 }
 
@@ -960,7 +1005,7 @@ const CASAS = [
   ['🏁', 'na Última Tomada', 'Já se vê o FIM daqui. Liga-te bem.'],
 ];
 function mostrarPergunta(p) {
-  const pos = estado.pos, [fig, onde, hist] = CASAS[pos - 1] || ['❓', 'na casa ' + pos, ''];
+  const pos = p.casa ?? estado.pos, [fig, onde, hist] = CASAS[pos - 1] || ['❓', 'na casa ' + pos, ''];
   $('cFig').textContent = fig;
   $('carta').classList.toggle('armadilha', !!p.armadilha);   // quem diz se há armadilha é o servidor
   const premio = p.tipo !== 'nps_real' && pos in PREMIOS;
@@ -968,7 +1013,7 @@ function mostrarPergunta(p) {
   $('cNum').textContent = 'Casa ' + pos + (p.armadilha ? ' · Armadilha!' : premio ? ' · Prémio extra' : '');
   $('cNome').textContent = onde.replace(/^n[ao] /, '');
   $('cHist').textContent = `Calhaste ${onde}. ${hist} `
-    + (p.armadilha ? `Há aqui uma armadilha: se falhares, recuas ${p.armadilha} casas. Para escapar, tens de acertar na pergunta:`
+    + (p.armadilha ? `Há aqui uma armadilha e a pergunta é das difíceis. Se falhares, tens 2 horas para vender 1 TV ou Meo Energia, ou recuas ${p.armadilha} casas:`
       : premio ? 'Há aqui um prémio extra. Para o ganhares, tens de acertar na pergunta:'
       : p.tipo === 'nps_real' ? 'Para passar, responde a isto:' : 'Para passar, tens de acertar na pergunta:');
   $('pTexto').textContent = p.texto;
@@ -1177,9 +1222,22 @@ function avisarJogadas(novo) {
 // com a página aberta, procura jogadas novas a cada 20 segundos
 setInterval(async () => {
   if (document.hidden || aOcupado || $('perg').open) return;
-  if (S) return carregarRanking();
+  if (S) {
+    // com um desafio por decidir, vê se a gestão já respondeu
+    const antes = estado;
+    if (antes?.desafios?.length) {
+      const e = await recarregar().catch(() => null);
+      if (e?.ok && e.desafios.length < antes.desafios.length) {
+        const n = antes.pos - e.pos;
+        msg(n > 0 ? `A gestão não confirmou a venda: recuas ${n} casas.` : 'Desafio resolvido: não recuas.', n > 0 ? 'erro' : 'ok');
+      }
+    }
+    return carregarRanking();
+  }
   if (!SUP) return;
-  try { RANK = await rpc('tab_ranking', {}); avisarJogadas(RANK); desenharPecas(); } catch (e) { /* tenta outra vez a seguir */ }
+  try {
+    const r = await rpc('tab_estado', SUP);
+    if (r.ok) desenharDesafios(r.desafios); RANK = await rpc('tab_ranking', {}); avisarJogadas(RANK); desenharPecas(); } catch (e) { /* tenta outra vez a seguir */ }
 }, 20000);
 
 async function carregarRanking() {
