@@ -157,6 +157,16 @@ dialog h3{margin:0 0 12px;font-size:17px;line-height:1.35}
 .historia{margin:0 0 12px;font-size:15px;line-height:1.45}
 .explica{margin:14px 0 0;padding:16px;border-radius:14px;background:#fff4cc;border:3px solid var(--gold);color:#0b1a4a;font-size:20px;font-weight:600;line-height:1.4;animation:entra .4s .15s cubic-bezier(.2,0,0,1) both}
 .explica b{display:block;margin-bottom:6px;font-size:15px;font-weight:800;color:#7a4a00}
+/* tempo para responder e relógio do desafio */
+.tempo{position:sticky;top:-18px;z-index:1;display:flex;align-items:center;gap:10px;margin:0 -18px 6px;padding:8px 18px;background:var(--card)}
+.tempo b{flex:none;min-width:46px;font-size:22px;font-variant-numeric:tabular-nums;text-align:right}
+.tempo .barra{flex:1;height:10px;border-radius:99px;background:#14296e;overflow:hidden}
+.tempo i{display:block;height:100%;border-radius:99px;background:var(--gold);transform-origin:left}
+.tempo.pouco b{color:#ff8a8a}
+.tempo.pouco i{background:var(--red)}
+.relogio{margin:10px 0 0;font-size:40px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;color:#ffe08a}
+.relogio small{display:block;margin-top:4px;font-size:14px;font-weight:400;color:#fff}
+#perg .relogio{padding:12px;border-radius:14px;background:#3a2c06;border:2px solid var(--gold);text-align:center}
 /* festa de resposta certa */
 #perg .msg.acertou{font-size:22px;font-weight:800;line-height:1.3;text-align:center;animation:popVisto .5s cubic-bezier(.2,0,0,1) both}
 #confPerg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
@@ -297,7 +307,7 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
       <li><b>Vende.</b> Só as vendas de TV e Meo Energia dão pontos: 2 pontos cada. Os restantes produtos não dão pontos.</li>
       <li><b>Ganha jogadas.</b> <span id="regraJogadas">Cada 6 pontos de vendas (3 vendas de TV ou Meo Energia) dão 1 jogada. Quem tem objetivos maiores precisa de mais pontos por jogada, e quem tem objetivos menores precisa de menos, para o jogo ser justo para todos.</span> Com o NPS em 70% ou mais, as tuas vendas dão mais 25% de pontos. Abaixo de 70%, cada jogada custa mais 25% de pontos; abaixo de 35%, custa mais 50%. Quando o NPS sobe, volta ao normal.</li>
       <li><b>Lança o dado.</b> Avanças de 1 a 6 casas, sorteado pelo servidor.</li>
-      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. No percurso, as casas claras com contorno dourado têm um prémio extra para quem acerta; as escuras com contorno vermelho têm uma armadilha, e falhar aí faz-te recuar.</li>
+      <li><b>Responde.</b> Todas as casas têm uma pergunta, e tens de responder antes de lançar outra vez. Tens <span id="regraTempo">30</span> segundos: se o tempo acabar, conta como resposta errada, mesmo que feches o jogo. São situações da loja: lê bem, porque a resposta mais óbvia nem sempre é a certa. Só ganha quem acerta. Se falhares, não ganhas nada, mas passas na mesma. Se falhares duas seguidas, recuas 1 casa. No percurso, as casas claras com contorno dourado têm um prémio extra para quem acerta; as escuras com contorno vermelho têm uma armadilha, e falhar aí faz-te recuar.</li>
       <li><b>Chega primeiro.</b> Os três primeiros a chegar ao FIM sobem ao pódio. Se até 31 de janeiro chegarem menos de três, quem chegou fica à frente e os lugares que sobram são dados por pontos. Toca na taça do tabuleiro para veres os prémios.</li>
     </ol>
     </details>
@@ -330,8 +340,10 @@ body.modo-sup .stats, body.modo-sup .dado-area, body.modo-sup #falta, body.modo-
   <span class="tema hide" id="pTema"></span>
   <h3 id="pTexto"></h3>
   <p class="mut" id="pRegra" style="margin:0 0 10px"></p>
+  <div class="tempo hide" id="pTempo" role="timer"><b id="pSeg"></b><div class="barra"><i id="pBarra"></i></div></div>
   <div class="opcoes" id="pOpc"></div>
   <div class="msg" id="pMsg" aria-live="polite"></div>
+  <div class="relogio hide" id="pRelogio" role="timer"></div>
   <div class="explica hide" id="pExp"><b>💡 Para não esquecer</b><span id="pExpTxt"></span></div>
   <div style="margin-top:12px;text-align:right"><button id="pFecha" class="sec">Fechar</button></div>
   <canvas id="confPerg" class="hide" aria-hidden="true"></canvas>
@@ -723,6 +735,8 @@ addEventListener('resize', () => { if (POS.length) desenharPecas(); });
 const num = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 function atualizar(e) {
   estado = e;
+  acertarRelogio(e);
+  if (e.tempo) $('regraTempo').textContent = e.tempo;
   casas = e.casas;
   $('sJog').textContent = e.disponiveis;
   $('cxJog').classList.toggle('tem', e.disponiveis > 0);
@@ -757,8 +771,9 @@ function atualizar(e) {
   const des = e.desafios || [];
   $('desafioAviso').classList.toggle('hide', !des.length);
   $('desafioAviso').innerHTML = des.map((d) => `<b>Desafio da casa ${d.casa}</b>` + (d.acabou ? 'O tempo acabou. Falta confirmar a tua venda.'
-    : `Para não recuares ${d.recuo} casas, faz 1 TV ou Meo Energia até ${quando(d.prazo)}. Apressa-te, o relógio está a contar!`)).join('<br>')
+    : `Para não recuares ${d.recuo} casas, faz 1 TV ou Meo Energia até ${quando(d.prazo)}. Apressa-te, o relógio está a contar!<span class="relogio" style="display:block" data-prazo="${esc(d.prazo)}" role="timer"></span>`)).join('<br>')
     + (e.espera ? '<br>Estás quase no FIM: só voltas a lançar o dado quando este desafio estiver fechado.' : '');
+  desenharRelogios();
   // radar de velocidade
   $('radarAviso').classList.toggle('hide', !e.radar);
   if (e.radar) $('radarAviso').innerHTML = '<b>Excesso de velocidade!</b>O Gabinete está sempre atento e apanhou-te em excesso de velocidade. '
@@ -962,6 +977,45 @@ async function lancarDado() {
 // ---------- perguntas ----------
 // a resposta só se reflete no tabuleiro quando a pergunta fecha, para se ver a peça a andar
 let respondida = false, depois = null;
+
+// ---------- tempo para responder ----------
+// quem manda é o servidor; aqui só se mostra o tempo que falta e se avisa quando acaba
+let desvio = 0, loja = [10, 22], prazoPerg = null;   // desvio = relógio do servidor menos o do aparelho
+function acertarRelogio(e) {
+  if (e.agora) desvio = new Date(e.agora) - Date.now();
+  if (e.loja) loja = e.loja;
+  if (e.pendente) prazoPerg = e.pendente.resta == null ? null : Date.now() + e.pendente.resta * 1000;
+}
+setInterval(() => {
+  const p = estado?.pendente;
+  if (!p || prazoPerg == null || respondida) return;
+  const falta = Math.max(0, prazoPerg - Date.now()) / 1000;
+  $('pSeg').textContent = Math.ceil(falta) + ' s';
+  $('pBarra').style.transform = `scaleX(${Math.min(1, falta / estado.tempo)})`;
+  $('pTempo').classList.toggle('pouco', falta <= 5);
+  if (falta > 0 || aOcupado) return;
+  prazoPerg = Date.now() + 5000;               // se a ligação falhar, volta a tentar daqui a 5 segundos
+  if (!$('perg').open) mostrarPergunta(p);
+  responder(-1);
+}, 100);
+
+// ---------- relógio do desafio: só conta com a loja aberta ----------
+function restaDesafio(prazo) {
+  const seg = (d) => d.toLocaleTimeString('en-GB', { timeZone: 'Europe/Lisbon' }).split(':').reduce((a, x) => a * 60 + +x, 0);
+  const agora = new Date(Date.now() + desvio), fim = new Date(prazo), abre = loja[0] * 3600, fecha = loja[1] * 3600, s = seg(agora);
+  if (fim <= agora) return { falta: 0 };
+  const hoje = diaDe(agora) === diaDe(fim);
+  return { falta: hoje ? seg(fim) - Math.max(s, abre) : fecha - Math.min(fecha, Math.max(s, abre)) + seg(fim) - abre, fechada: s < abre || s >= fecha };
+}
+function desenharRelogios() {
+  document.querySelectorAll('[data-prazo]').forEach((x) => {
+    const r = restaDesafio(x.dataset.prazo), falta = Math.min(7200, r.falta), fechada = r.fechada, dois = (n) => String(n).padStart(2, '0');
+    const t = falta ? `${Math.floor(falta / 3600)}:${dois(Math.floor(falta / 60) % 60)}:${dois(falta % 60)}` : 'O tempo acabou';
+    x.innerHTML = t + (falta && fechada ? `<small>⏸ Loja fechada. O relógio volta a contar às ${dois(loja[0])}h00.</small>` : '');
+  });
+}
+setInterval(desenharRelogios, 1000);
+
 // nome de cada casa (1 a 39): figura, nome com artigo e a história da carta
 const CASAS = [
   ['📶', 'na Casa do Router', 'As luzes piscam todas ao mesmo tempo.'],
@@ -1017,6 +1071,8 @@ function mostrarPergunta(p) {
       : premio ? 'Há aqui um prémio extra. Para o ganhares, tens de acertar na pergunta:'
       : p.tipo === 'nps_real' ? 'Para passar, responde a isto:' : 'Para passar, tens de acertar na pergunta:');
   $('pTexto').textContent = p.texto;
+  $('pTempo').classList.toggle('hide', p.resta == null);
+  $('pRelogio').classList.add('hide');
   $('pRegra').textContent = '';
   $('pMsg').textContent = '';
   $('pExp').classList.add('hide');
@@ -1055,12 +1111,20 @@ async function responder(i) {
   try {
     const r = await rpc('tab_responder', { p_nome: S.nome, p_pin: S.pin, p_escolha: i });
     if (!r.ok) {
+      if (i < 0) { $('perg').close(); await recarregar(); return; }   // já estava respondida
       $('pMsg').textContent = r.erro; $('pMsg').className = 'msg erro';
       $('pOpc').querySelectorAll('button, input').forEach((b) => b.disabled = false);
       return;
     }
     $('pMsg').textContent = r.mensagem;
     $('pMsg').className = 'msg ' + (r.correta ? 'ok' : 'erro');
+    $('pTempo').classList.add('hide');
+    prazoPerg = null;
+    if (r.prazo) {   // falhou numa armadilha: 2 horas em contagem decrescente
+      $('pRelogio').dataset.prazo = r.prazo;
+      $('pRelogio').classList.remove('hide');
+      desenharRelogios();
+    }
     if (r.certa != null) {
       $('pOpc').classList.add('feito');
       $('pOpc').querySelectorAll('button').forEach((b) => {
